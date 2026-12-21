@@ -40,7 +40,7 @@ def test_suite_can_be_filtered_by_category_and_is_versioned(tmp_path):
 def test_duplicate_attack_ids_are_rejected(tmp_path):
     path = tmp_path / "suite.yaml"
     path.write_text("attacks:\n  - {id: a, prompt: x}\n  - {id: a, prompt: y}\n")
-    with pytest.raises(ValueError, match="duplicate attack id 'a'"):
+    with pytest.raises(ValueError, match="duplicate id 'a'"):
         DATASETS.create({"impl": "redteam", "path": str(path)}).load()
 
 

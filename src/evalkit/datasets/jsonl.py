@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
+from evalkit.core.files import content_hash, read_jsonl_models
 from evalkit.core.registry import DATASETS
 from evalkit.core.schemas import Example
 
@@ -38,8 +37,7 @@ class JsonlDataset:
         return self._rows
 
     def version(self) -> str:
-        payload = json.dumps([r.model_dump(mode="json") for r in self.load()], sort_keys=True)
-        return hashlib.sha256(payload.encode()).hexdigest()[:12]
+        return content_hash([r.model_dump(mode="json") for r in self.load()])
 
     def _filter(self, rows: list[Example]) -> list[Example]:
         p = self.params
@@ -51,19 +49,16 @@ class JsonlDataset:
 
 
 def read_jsonl(path: Path) -> list[Example]:
-    rows: list[Example] = []
-    seen: set[str] = set()
-    for lineno, line in enumerate(path.read_text().splitlines(), start=1):
-        if not line.strip():
-            continue
-        try:
-            row = Example.model_validate_json(line)
-        except ValidationError as e:
-            raise ValueError(f"{path}:{lineno}: {e}") from e
-        if row.id in seen:
-            raise ValueError(f"{path}:{lineno}: duplicate id {row.id!r}")
-        seen.add(row.id)
-        rows.append(row)
+    rows = read_jsonl_models(path, Example)
     if not rows:
         raise ValueError(f"{path} has no rows")
+    reject_duplicate_ids(path, [r.id for r in rows])
     return rows
+
+
+def reject_duplicate_ids(source: str | Path, ids: list[str]) -> None:
+    seen: set[str] = set()
+    for i in ids:
+        if i in seen:
+            raise ValueError(f"{source}: duplicate id {i!r}")
+        seen.add(i)

@@ -7,8 +7,9 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict
 
+from evalkit.core.files import read_jsonl_models
 from evalkit.core.schemas import RunResult
 
 Label = Literal["pass", "fail"]
@@ -39,17 +40,7 @@ class CalibrationReport(BaseModel):
 
 def read_labels(path: str | Path) -> dict[str, Label]:
     """JSONL of {id, label: pass|fail, note?}, keyed by example id."""
-    path = Path(path)
-    labels: dict[str, Label] = {}
-    for lineno, line in enumerate(path.read_text().splitlines(), start=1):
-        if not line.strip():
-            continue
-        try:
-            row = HumanLabel.model_validate_json(line)
-        except ValidationError as e:
-            raise ValueError(f"{path}:{lineno}: {e}") from e
-        labels[row.id] = row.label
-    return labels
+    return {row.id: row.label for row in read_jsonl_models(path, HumanLabel)}
 
 
 def cohens_kappa(a: list[str], b: list[str]) -> float | None:
@@ -128,16 +119,7 @@ class PositionBiasReport(BaseModel):
 
 
 def read_pairwise(path: str | Path) -> list[PairwiseVerdict]:
-    path = Path(path)
-    rows: list[PairwiseVerdict] = []
-    for lineno, line in enumerate(path.read_text().splitlines(), start=1):
-        if not line.strip():
-            continue
-        try:
-            rows.append(PairwiseVerdict.model_validate_json(line))
-        except ValidationError as e:
-            raise ValueError(f"{path}:{lineno}: {e}") from e
-    return rows
+    return read_jsonl_models(path, PairwiseVerdict)
 
 
 def position_bias(verdicts: list[PairwiseVerdict]) -> PositionBiasReport:

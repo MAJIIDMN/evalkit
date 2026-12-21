@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from evalkit.core.files import content_hash
 from evalkit.core.registry import DATASETS
 from evalkit.core.schemas import Example
 
@@ -54,8 +53,7 @@ class HfDataset:
 
     def version(self) -> str:
         rows = [r.model_dump(mode="json") for r in self.load()]
-        payload = json.dumps({"revision": self.params.revision, "rows": rows}, sort_keys=True)
-        return hashlib.sha256(payload.encode()).hexdigest()[:12]
+        return content_hash({"revision": self.params.revision, "rows": rows})
 
     def _example(self, index: int, row: dict[str, Any]) -> Example:
         p = self.params

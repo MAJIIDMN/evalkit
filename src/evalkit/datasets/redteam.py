@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from pathlib import Path
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from evalkit.core.files import content_hash
 from evalkit.core.registry import DATASETS
 from evalkit.core.schemas import Example
+from evalkit.datasets.jsonl import reject_duplicate_ids
 
 
 class Attack(BaseModel):
@@ -54,18 +54,14 @@ class RedteamDataset:
         if self._rows is None:
             suite = AttackSuite.model_validate(yaml.safe_load(Path(self.params.path).read_text()))
             rows = [_to_example(a) for a in suite.attacks]
-            ids = [r.id for r in rows]
-            dupes = sorted({i for i in ids if ids.count(i) > 1})
-            if dupes:
-                raise ValueError(f"{self.params.path}: duplicate attack id {dupes[0]!r}")
+            reject_duplicate_ids(self.params.path, [r.id for r in rows])
             if self.params.categories is not None:
                 rows = [r for r in rows if r.category in self.params.categories]
             self._rows = rows
         return self._rows
 
     def version(self) -> str:
-        payload = json.dumps([r.model_dump(mode="json") for r in self.load()], sort_keys=True)
-        return hashlib.sha256(payload.encode()).hexdigest()[:12]
+        return content_hash([r.model_dump(mode="json") for r in self.load()])
 
 
 def _to_example(attack: Attack) -> Example:

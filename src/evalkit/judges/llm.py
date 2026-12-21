@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from pathlib import Path
@@ -11,6 +10,7 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from evalkit.core.files import content_hash
 from evalkit.core.registry import JUDGES
 from evalkit.core.schemas import Example, Score, TargetOutput
 from evalkit.llm import ChatClient, EndpointParams
@@ -65,7 +65,7 @@ class LLMJudge:
         self.params = params
         self.name = params.name
         self.rubric = Rubric.model_validate(yaml.safe_load(Path(params.rubric_path).read_text()))
-        self.fingerprint = hashlib.sha256(self.rubric.model_dump_json().encode()).hexdigest()[:12]
+        self.fingerprint = content_hash(self.rubric.model_dump())
         self.client = ChatClient(params, transport=transport)
 
     def score(self, example: Example, output: TargetOutput) -> Score:
