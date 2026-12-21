@@ -1,0 +1,84 @@
+# Copy to .github/workflows/evalkit-gate.yml in a project that uses evalkit.
+# On every PR: evaluate the base branch and the PR head with the same config, gate the PR on the
+# paired comparison, and post (or update) one comment with the table.
+#
+# Fork PRs: `pull_request` runs with a read-only token and no repository secrets, so a fork cannot
+# read your API keys. The comment step is skipped for forks; the gate still runs and still fails.
+name: evalkit-gate
+
+on:
+  pull_request:
+    paths: ["prompts/**", "src/**", "configs/**", "evals/**"]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: evalkit-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  EVAL_CONFIG: configs/eval.yaml   # your run config
+  GATE_CONFIG: configs/gate.yaml   # your gate rules
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: head
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      # One cache for both runs, keyed on target config + input. If your prompt lives in code, pass it
+      # (or a version string) through the target's kwargs so a prompt change misses the cache.
+      - uses: actions/cache@v4
+        with:
+          path: .evalkit_cache
+          key: evalkit-${{ hashFiles('head/evals/**') }}-${{ github.sha }}
+          restore-keys: evalkit-${{ hashFiles('head/evals/**') }}-
+
+      - name: Install
+        working-directory: head
+        run: uv sync --frozen --extra llm
+
+      - name: Evaluate base
+        working-directory: base
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: >
+          uv run --project ../head --no-sync evalkit run -c "$EVAL_CONFIG"
+          -o name=base -o cache.path=../.evalkit_cache --output-dir ../runs
+
+      - name: Evaluate PR
+        working-directory: head
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: >
+          uv run --no-sync evalkit run -c "$EVAL_CONFIG"
+          -o name=pr -o cache.path=../.evalkit_cache --output-dir ../runs
+
+      - name: Gate
+        id: gate
+        working-directory: head
+        run: |
+          set +e
+          uv run --no-sync evalkit gate ../runs/base ../runs/pr -c "$GATE_CONFIG" --out ../comment.md
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Comment on the PR
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --body-file comment.md --edit-last --create-if-none
+
+      - name: Fail on regression
+        if: steps.gate.outputs.status != '0'
+        run: exit 1
