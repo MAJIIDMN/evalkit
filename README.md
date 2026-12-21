@@ -421,7 +421,7 @@ make hooks        # pre-commit (ruff + standard checks)
 ```
 
 CI runs lint, the tests and `make eval eval-agent demo-gate calibrate redteam`. Design notes and
-extension points: [docs/architecture.md](docs/architecture.md).
+extension points: [docs/architecture.md](docs/architecture.md). Changes per release: [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 
