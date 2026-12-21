@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from statistics import fmean
@@ -26,9 +25,7 @@ from evalkit.report import run_summary_md
 from evalkit.stats import bootstrap_ci
 
 
-def run_eval(
-    cfg: RunConfig, on_example: Callable[[ExampleResult], None] | None = None
-) -> RunResult:
+def run_eval(cfg: RunConfig) -> RunResult:
     dataset: Dataset = DATASETS.create(cfg.dataset)
     target: Target = TARGETS.create(cfg.target)
     scorers: list[Scorer] = [SCORERS.create(s) for s in cfg.scorers]
@@ -57,19 +54,18 @@ def run_eval(
             for s in scores:
                 if s.detail:
                     details.setdefault(s.metric, s.detail)
-        result = ExampleResult(
-            example_id=ex.id,
-            category=ex.category,
-            input=ex.input,
-            expected=ex.expected,
-            output=trials[0].output,
-            scores=trials[0].scores,
-            details=details,
-            trials=trials if cfg.trials > 1 else [],
+        results.append(
+            ExampleResult(
+                example_id=ex.id,
+                category=ex.category,
+                input=ex.input,
+                expected=ex.expected,
+                output=trials[0].output,
+                scores=trials[0].scores,
+                details=details,
+                trials=trials if cfg.trials > 1 else [],
+            )
         )
-        results.append(result)
-        if on_example:
-            on_example(result)
 
     directions = {g.name: g.higher_is_better for g in graders}
     if cfg.trials > 1:

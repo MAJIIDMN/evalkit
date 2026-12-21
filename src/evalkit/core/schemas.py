@@ -19,10 +19,6 @@ class Example(BaseModel):
     tags: list[str] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
-    @property
-    def answerable(self) -> bool:
-        return self.expected is not None
-
 
 class ToolCall(BaseModel):
     name: str

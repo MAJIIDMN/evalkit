@@ -20,7 +20,6 @@ DEFAULT_CITATION_PATTERN = r"\[([^\[\]\s]+)\]"
 class Response:
     answer: str
     citations: list[str] = field(default_factory=list)
-    is_json: bool = False
     abstained: bool = False
 
 
@@ -50,7 +49,6 @@ def _from_json(output: str) -> Response | None:
     return Response(
         answer=data["answer"],
         citations=[str(c) for c in citations] if isinstance(citations, list) else [],
-        is_json=True,
         abstained=bool(data.get("abstained", False)),
     )
 
