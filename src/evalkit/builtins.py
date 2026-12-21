@@ -3,5 +3,5 @@
 from evalkit import cache  # noqa: F401
 from evalkit.datasets import jsonl  # noqa: F401
 from evalkit.judges import heuristic, llm  # noqa: F401
-from evalkit.scorers import deterministic  # noqa: F401
+from evalkit.scorers import deterministic, trajectory  # noqa: F401
 from evalkit.targets import openai_http, python, toy_bot  # noqa: F401

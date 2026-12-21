@@ -24,10 +24,24 @@ class Example(BaseModel):
         return self.expected is not None
 
 
+class ToolCall(BaseModel):
+    name: str
+    args: dict[str, Any] = Field(default_factory=dict)
+    result: Any = None
+
+
+class Trajectory(BaseModel):
+    """What an agent did: its tool calls in order and the state of the world afterwards."""
+
+    steps: list[ToolCall] = Field(default_factory=list)
+    final_state: dict[str, Any] = Field(default_factory=dict)
+
+
 class TargetOutput(BaseModel):
     """What a target returned for one example. `output` is the raw text the system produced."""
 
     output: str = ""
+    trajectory: Trajectory | None = None
     latency_ms: float = 0.0
     cost_usd: float = 0.0
     error: str | None = None
