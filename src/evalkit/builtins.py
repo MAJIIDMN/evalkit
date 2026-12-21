@@ -2,4 +2,4 @@
 
 from evalkit.datasets import jsonl  # noqa: F401
 from evalkit.scorers import deterministic  # noqa: F401
-from evalkit.targets import python, toy_bot  # noqa: F401
+from evalkit.targets import openai_http, python, toy_bot  # noqa: F401
