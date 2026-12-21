@@ -57,7 +57,9 @@ class Registry(Generic[T]):
     def create(self, spec: StageSpec | dict[str, Any], **deps: Any) -> T:
         spec = spec if isinstance(spec, StageSpec) else StageSpec.model_validate(spec)
         factory, params_model = self._lookup(spec.impl)
-        unknown = set(spec.params) - set(params_model.model_fields)
+        fields = params_model.model_fields
+        known = set(fields) | {f.alias for f in fields.values() if f.alias}
+        unknown = set(spec.params) - known
         if unknown:
             raise ValueError(f"{self.kind} '{spec.impl}' got unknown params: {sorted(unknown)}")
         return factory(params_model.model_validate(spec.params), **deps)
