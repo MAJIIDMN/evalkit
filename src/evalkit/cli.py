@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-import json
+from collections.abc import Callable
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
+from pydantic import BaseModel
 
 from evalkit.core.registry import REGISTRIES
 
@@ -41,6 +42,10 @@ def _emit(text: str, out: Path | None) -> None:
     if out is not None:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(text)
+
+
+def _emit_model(model: BaseModel, render_md: Callable[[Any], str], fmt: Format, out: Path | None):
+    _emit(model.model_dump_json(indent=2) + "\n" if fmt is Format.json else render_md(model), out)
 
 
 @app.command()
@@ -121,11 +126,7 @@ def compare(
     from evalkit.report import comparison_table_md
     from evalkit.runner import load_run
 
-    cmp = compare_runs(load_run(base), load_run(cand))
-    if fmt is Format.json:
-        _emit(json.dumps(cmp.model_dump(mode="json"), indent=2) + "\n", out)
-    else:
-        _emit(comparison_table_md(cmp), out)
+    _emit_model(compare_runs(load_run(base), load_run(cand)), comparison_table_md, fmt, out)
 
 
 @app.command()
@@ -172,10 +173,7 @@ def calibrate(
     from evalkit.runner import load_run
 
     rep = run_calibration(load_run(results), read_labels(labels), metric, threshold)
-    if fmt is Format.json:
-        _emit(rep.model_dump_json(indent=2) + "\n", out)
-    else:
-        _emit(calibration_md(rep), out)
+    _emit_model(rep, calibration_md, fmt, out)
 
 
 @app.command("position-bias")
@@ -191,11 +189,7 @@ def position_bias(
     from evalkit.calibrate import read_pairwise
     from evalkit.report import position_bias_md
 
-    rep = check_position_bias(read_pairwise(verdicts))
-    if fmt is Format.json:
-        _emit(rep.model_dump_json(indent=2) + "\n", out)
-    else:
-        _emit(position_bias_md(rep), out)
+    _emit_model(check_position_bias(read_pairwise(verdicts)), position_bias_md, fmt, out)
 
 
 class ExportFormat(StrEnum):
