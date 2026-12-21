@@ -129,7 +129,8 @@ def _target_output(
 def _judge_score(
     judge: Judge, spec: dict | None, cache: Cache, ex: Example, out: TargetOutput
 ) -> Score:
-    key = cache_key("judge", spec, ex.model_dump(mode="json"), out.output, out.error)
+    fingerprint = getattr(judge, "fingerprint", "")
+    key = cache_key("judge", spec, fingerprint, ex.model_dump(mode="json"), out.output, out.error)
     hit = cache.get(key)
     if hit is not None:
         return Score.model_validate(hit)

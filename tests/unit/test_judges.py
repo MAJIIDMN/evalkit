@@ -61,3 +61,12 @@ def test_llm_judge_unparseable_reply_is_not_applicable():
     s = judge.score(EX, out("1.8 kg"))
     assert s.value is None
     assert "judge error" in s.detail
+
+
+def test_llm_judge_fingerprint_follows_the_rubric_file(tmp_path):
+    rubric = tmp_path / "rubric.yaml"
+    rubric.write_text("name: c\ncriteria: Is it correct?\n")
+    spec = {"impl": "llm", "model": "m", "rubric_path": str(rubric)}
+    first = JUDGES.create(spec, transport=chat_transport("{}")).fingerprint
+    rubric.write_text("name: c\ncriteria: Is it correct and cited?\n")
+    assert JUDGES.create(spec, transport=chat_transport("{}")).fingerprint != first

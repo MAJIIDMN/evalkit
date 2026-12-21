@@ -31,7 +31,11 @@ class Scorer(Protocol):
 
 @runtime_checkable
 class Judge(Protocol):
-    """A scorer that grades against a rubric; may call an LLM, so its verdicts are cached."""
+    """A scorer that grades against a rubric; may call an LLM, so its verdicts are cached.
+
+    A judge may also set `fingerprint: str` (e.g. a hash of its rubric file); it joins the cache
+    key, so editing the rubric re-grades instead of replaying old verdicts.
+    """
 
     name: str
     higher_is_better: bool

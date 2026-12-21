@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -58,6 +59,7 @@ class LLMJudge:
         self.params = params
         self.name = params.name
         self.rubric = Rubric.model_validate(yaml.safe_load(Path(params.rubric_path).read_text()))
+        self.fingerprint = hashlib.sha256(self.rubric.model_dump_json().encode()).hexdigest()[:12]
         self.client = ChatClient(params, transport=transport)
 
     def score(self, example: Example, output: TargetOutput) -> Score:

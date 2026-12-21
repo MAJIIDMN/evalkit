@@ -1,10 +1,12 @@
-"""Repeated trials: per-trial scores, pass@1 as the mean and pass^k as "every trial passed"."""
+"""Runner behaviour: repeated trials (pass@1 as the mean, pass^k as "every trial passed") and
+judge verdict caching."""
 
 import pytest
+from pydantic import BaseModel
 
 from evalkit.config import RunConfig
-from evalkit.core.registry import TARGETS
-from evalkit.core.schemas import Example, TargetOutput
+from evalkit.core.registry import JUDGES, TARGETS, StageSpec
+from evalkit.core.schemas import Example, Score, TargetOutput
 from evalkit.runner import run_eval
 
 
@@ -52,3 +54,42 @@ def test_a_single_trial_keeps_the_plain_result_shape(tmp_path):
     run = run_eval(config(tmp_path, trials=1))
     assert set(run.metrics) == {"exact", "latency"}
     assert all(r.trials == [] for r in run.examples)
+
+
+GRADED: list[str] = []
+
+
+class CountingParams(BaseModel):
+    rubric: str = "v1"
+
+
+@JUDGES.register("test_counting", CountingParams)
+class CountingJudge:
+    """Records each verdict it computes; its fingerprint stands in for rubric contents."""
+
+    name = "judge"
+    higher_is_better = True
+
+    def __init__(self, params):
+        self.fingerprint = params.rubric
+
+    def score(self, example, output):
+        GRADED.append(example.id)
+        return Score(metric=self.name, value=1.0)
+
+
+def test_cached_verdicts_are_replayed_until_the_judge_fingerprint_changes(tmp_path):
+    def judged(rubric):
+        GRADED.clear()
+        cfg = config(tmp_path, trials=1).model_copy(
+            update={
+                "judge": StageSpec(impl="test_counting", rubric=rubric),
+                "cache": StageSpec(impl="json_dir", path=str(tmp_path / "cache")),
+            }
+        )
+        run_eval(cfg)
+        return len(GRADED)
+
+    assert judged("v1") == 4
+    assert judged("v1") == 0
+    assert judged("v2") == 4
