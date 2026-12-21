@@ -9,9 +9,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from evalkit.core.files import read_jsonl_models
+from evalkit.core.files import read_jsonl_models, reject_duplicate_ids
 from evalkit.core.schemas import RunResult
-from evalkit.datasets.jsonl import reject_duplicate_ids
 
 Label = Literal["pass", "fail"]
 

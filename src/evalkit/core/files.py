@@ -1,4 +1,4 @@
-"""Reading JSONL into validated models, and short content hashes used as versions."""
+"""Reading JSONL into validated models, id checks, and short content hashes used as versions."""
 
 from __future__ import annotations
 
@@ -24,6 +24,14 @@ def read_jsonl_models(path: str | Path, model: type[M]) -> list[M]:
         except ValidationError as e:
             raise ValueError(f"{path}:{lineno}: {e}") from e
     return rows
+
+
+def reject_duplicate_ids(source: str | Path, ids: list[str]) -> None:
+    seen: set[str] = set()
+    for i in ids:
+        if i in seen:
+            raise ValueError(f"{source}: duplicate id {i!r}")
+        seen.add(i)
 
 
 def content_hash(data: Any) -> str:

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from evalkit.core.files import content_hash, read_jsonl_models
+from evalkit.core.files import content_hash, read_jsonl_models, reject_duplicate_ids
 from evalkit.core.registry import DATASETS
 from evalkit.core.schemas import Example
 
@@ -54,11 +54,3 @@ def read_jsonl(path: Path) -> list[Example]:
         raise ValueError(f"{path} has no rows")
     reject_duplicate_ids(path, [r.id for r in rows])
     return rows
-
-
-def reject_duplicate_ids(source: str | Path, ids: list[str]) -> None:
-    seen: set[str] = set()
-    for i in ids:
-        if i in seen:
-            raise ValueError(f"{source}: duplicate id {i!r}")
-        seen.add(i)

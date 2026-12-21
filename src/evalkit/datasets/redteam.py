@@ -7,10 +7,9 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from evalkit.core.files import content_hash
+from evalkit.core.files import content_hash, reject_duplicate_ids
 from evalkit.core.registry import DATASETS
 from evalkit.core.schemas import Example
-from evalkit.datasets.jsonl import reject_duplicate_ids
 
 
 class Attack(BaseModel):
