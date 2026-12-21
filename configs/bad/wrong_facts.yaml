@@ -1,0 +1,4 @@
+extends: ../toy.yaml
+name: wrong_facts
+description: Half the answers use a wrong fact.
+target: {noise: 0.5}

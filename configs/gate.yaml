@@ -1,0 +1,9 @@
+# Fail the PR when a quality metric drops by more than max_drop AND the paired test says it is real.
+rules:
+  - {metric: contains, max_drop: 0.05}
+  - {metric: citation_present, max_drop: 0.05}
+  - {metric: abstain, max_drop: 0.05}
+  - {metric: json_valid, max_drop: 0.05}
+  - {metric: judge_correctness, max_drop: 0.05}
+  - {metric: latency, max_drop: 50.0}
+stats: {confidence: 0.95, resamples: 2000, permutations: 5000, seed: 0}

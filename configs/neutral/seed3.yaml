@@ -1,0 +1,4 @@
+extends: ../toy.yaml
+name: seed3
+description: Same system, different noise seed.
+target: {seed: 3}

@@ -1,0 +1,16 @@
+# Baseline: the toy QA bot as a "good" system. Every other config extends this one.
+name: toy
+description: Toy keyword QA bot over evals/datasets/toy_kb.jsonl, 10% random noise.
+dataset: {impl: jsonl, path: evals/datasets/toy.jsonl, split: full}
+target: {impl: toy_bot, noise: 0.1, seed: 0}
+scorers:
+  - {impl: contains}
+  - {impl: citation_present}
+  - {impl: abstain}
+  - {impl: json_schema, name: json_valid, schema_path: evals/schemas/answer.schema.json}
+  - {impl: latency}
+  - {impl: cost}
+judge: {impl: heuristic}
+cache: {impl: json_dir, path: .evalkit_cache}
+stats: {confidence: 0.95, resamples: 2000, permutations: 5000, seed: 0}
+output_dir: runs

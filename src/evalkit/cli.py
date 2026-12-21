@@ -2,16 +2,40 @@
 
 from __future__ import annotations
 
+import json
+from enum import StrEnum
+from pathlib import Path
+from typing import Annotated
+
 import typer
 
 from evalkit.core.registry import REGISTRIES
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
 
+ConfigOpt = Annotated[Path, typer.Option("--config", "-c", help="Run config YAML.")]
+OverrideOpt = Annotated[
+    list[str] | None, typer.Option("--override", "-o", help="key.path=value, repeatable.")
+]
+RunArg = Annotated[Path, typer.Argument(help="results.json or the run folder holding it.")]
+OutOpt = Annotated[Path | None, typer.Option("--out", help="Also write the Markdown here.")]
+
+
+class Format(StrEnum):
+    md = "md"
+    json = "json"
+
 
 @app.callback()
 def main() -> None:
     """Run, score, compare and gate LLM evals."""
+
+
+def _emit(text: str, out: Path | None) -> None:
+    typer.echo(text, nl=False)
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text)
 
 
 @app.command()
@@ -21,3 +45,75 @@ def stages() -> None:
         typer.echo(f"{kind}:")
         for name in registry.names():
             typer.echo(f"  {name:<18} {registry.describe(name)}")
+
+
+@app.command()
+def run(
+    config: ConfigOpt,
+    override: OverrideOpt = None,
+    output_dir: Annotated[
+        Path | None, typer.Option("--output-dir", help="Overrides `output_dir` in the config.")
+    ] = None,
+) -> None:
+    """Run CONFIG over its dataset; write <output_dir>/<name>/results.json and summary.md."""
+    from evalkit.config import load_config, parse_overrides
+    from evalkit.report import run_summary_md
+    from evalkit.runner import run_eval, write_run
+
+    cfg = load_config(config, parse_overrides(override or []))
+    result = run_eval(cfg)
+    folder = write_run(result, output_dir or cfg.output_dir)
+    cached = sum(r.output.cached for r in result.examples)
+    errors = sum(r.output.error is not None for r in result.examples)
+    typer.echo(run_summary_md(result))
+    typer.echo(f"{len(result.examples)} examples ({cached} from cache, {errors} target errors)")
+    typer.echo(f"wrote {folder / 'results.json'}")
+
+
+@app.command()
+def report(results: RunArg, out: OutOpt = None) -> None:
+    """Markdown summary of one run."""
+    from evalkit.report import run_summary_md
+    from evalkit.runner import load_run
+
+    _emit(run_summary_md(load_run(results)), out)
+
+
+@app.command()
+def compare(
+    base: RunArg,
+    cand: RunArg,
+    fmt: Annotated[Format, typer.Option("--format", help="md table or full json.")] = Format.md,
+    out: OutOpt = None,
+) -> None:
+    """Paired comparison of every shared metric: means, CIs, delta and p-value."""
+    from evalkit.compare import compare_runs
+    from evalkit.report import comparison_table_md
+    from evalkit.runner import load_run
+
+    cmp = compare_runs(load_run(base), load_run(cand))
+    if fmt is Format.json:
+        _emit(json.dumps(cmp.model_dump(mode="json"), indent=2) + "\n", out)
+    else:
+        _emit(comparison_table_md(cmp), out)
+
+
+@app.command()
+def gate(
+    base: RunArg,
+    cand: RunArg,
+    config: Annotated[Path, typer.Option("--config", "-c", help="Gate rules YAML.")],
+    out: OutOpt = None,
+) -> None:
+    """Apply gate rules to BASE vs CAND; print the PR comment; exit 1 on regression."""
+    from evalkit.compare import compare_runs
+    from evalkit.config import load_gate
+    from evalkit.gate import run_gate
+    from evalkit.report import pr_comment_md
+    from evalkit.runner import load_run
+
+    gate_cfg = load_gate(config)
+    cmp = compare_runs(load_run(base), load_run(cand), gate_cfg.stats)
+    result = run_gate(cmp, gate_cfg)
+    _emit(pr_comment_md(cmp, result), out)
+    raise typer.Exit(result.exit_code)

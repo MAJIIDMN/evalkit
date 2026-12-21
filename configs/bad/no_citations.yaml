@@ -1,0 +1,4 @@
+extends: ../toy.yaml
+name: no_citations
+description: Stops citing sources.
+target: {cite: false}

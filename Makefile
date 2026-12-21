@@ -2,8 +2,12 @@
 unexport PYTHONPATH
 # --no-sync: keep the extras that `make setup` installed.
 RUN := uv run --no-sync
+CONFIG ?= configs/toy.yaml
+GATE ?= configs/gate.yaml
+BASE ?= runs/toy
+CAND ?= runs/demo/wrong_facts
 
-.PHONY: setup hooks test lint format
+.PHONY: setup hooks test lint format eval gate demo-gate stages clean
 
 setup:            ## core + httpx (LLM adapters) + dev tools; enough for tests and the offline demo
 	uv sync --extra llm
@@ -21,3 +25,18 @@ lint:
 format:
 	$(RUN) ruff check --fix src tests
 	$(RUN) ruff format src tests
+
+eval:             ## run CONFIG (default: toy baseline) -> runs/<name>/results.json + summary.md
+	$(RUN) evalkit run -c $(CONFIG)
+
+gate:             ## gate CAND against BASE with GATE rules; exit 1 on regression
+	$(RUN) evalkit gate $(BASE) $(CAND) -c $(GATE)
+
+demo-gate:        ## 5 degraded + 3 neutral candidates vs the toy baseline -> runs/demo/
+	RUN="$(RUN)" GATE=$(GATE) ./scripts/demo_gate.sh
+
+stages:
+	$(RUN) evalkit stages
+
+clean:            ## remove run outputs and the local cache
+	rm -rf runs .evalkit_cache

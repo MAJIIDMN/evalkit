@@ -1,0 +1,4 @@
+extends: ../toy.yaml
+name: broken_json
+description: Returns free text instead of the JSON contract.
+target: {format: text}

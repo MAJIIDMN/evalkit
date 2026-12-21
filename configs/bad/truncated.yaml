@@ -1,0 +1,4 @@
+extends: ../toy.yaml
+name: truncated
+description: Cuts answers at 30 characters.
+target: {max_chars: 30}

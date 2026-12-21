@@ -1,0 +1,4 @@
+extends: ../toy.yaml
+name: answers_unanswerable
+description: Guesses instead of abstaining.
+target: {abstain: false}
