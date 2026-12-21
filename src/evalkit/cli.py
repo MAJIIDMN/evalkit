@@ -75,8 +75,14 @@ def run(
     folder = write_run(result, output_dir or cfg.output_dir)
     cached = sum(r.output.cached for r in result.examples)
     errors = sum(r.output.error is not None for r in result.examples)
+    judge_errors = sum(
+        any(d.startswith("judge error") for d in r.details.values()) for r in result.examples
+    )
     typer.echo(run_summary_md(result))
-    typer.echo(f"{len(result.examples)} examples ({cached} from cache, {errors} target errors)")
+    typer.echo(
+        f"{len(result.examples)} examples ({cached} from cache, {errors} target errors, "
+        f"{judge_errors} judge errors)"
+    )
     typer.echo(f"wrote {folder / 'results.json'}")
 
 
