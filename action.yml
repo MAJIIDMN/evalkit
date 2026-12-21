@@ -1,0 +1,86 @@
+name: evalkit gate
+description: >
+  Evaluate the PR's base commit and its head with the same evalkit config, gate the paired
+  comparison, post one PR comment with the table, and fail the job on a quality regression.
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  config:
+    description: Run config, relative to the repository root.
+    required: true
+  gate-config:
+    description: Gate rules, relative to the repository root.
+    required: true
+  base-ref:
+    description: Commit to compare against.
+    default: ${{ github.event.pull_request.base.sha }}
+  working-directory:
+    description: Project directory inside the checkout.
+    default: .
+  install:
+    description: Installs the project (which depends on evalkit) into .venv.
+    default: uv sync --frozen
+  import-dirs:
+    description: Directories, relative to each checkout, put first on PYTHONPATH for its run.
+    default: src .
+  comment:
+    description: Post or update the PR comment (skipped on fork PRs, whose token is read-only).
+    default: "true"
+  fail-on-regression:
+    description: Fail the job when the gate fails.
+    default: "true"
+  github-token:
+    description: Token for the PR comment.
+    default: ${{ github.token }}
+
+outputs:
+  status:
+    description: pass or fail.
+    value: ${{ steps.gate.outputs.status }}
+  comment-path:
+    description: Markdown file with the PR comment.
+    value: ${{ steps.gate.outputs.comment-path }}
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v6
+      with:
+        enable-cache: true
+
+    - name: Install
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: ${{ inputs.install }}
+
+    - name: Evaluate base and head, then gate
+      id: gate
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BASE_REF: ${{ inputs.base-ref }}
+        EVAL_CONFIG: ${{ inputs.config }}
+        GATE_CONFIG: ${{ inputs.gate-config }}
+        IMPORT_DIRS: ${{ inputs.import-dirs }}
+        FAIL_ON_REGRESSION: "false"
+      run: ${{ github.action_path }}/scripts/action_gate.sh
+
+    - name: Comment on the PR
+      if: >
+        inputs.comment == 'true' && github.event_name == 'pull_request'
+        && github.event.pull_request.head.repo.full_name == github.repository
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: >
+        gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}"
+        --body-file "${{ steps.gate.outputs.comment-path }}" --edit-last --create-if-none
+
+    - name: Fail on regression
+      if: inputs.fail-on-regression == 'true' && steps.gate.outputs.status == 'fail'
+      shell: bash
+      run: |
+        echo "evalkit gate failed: see ${{ steps.gate.outputs.comment-path }}" >&2
+        exit 1
