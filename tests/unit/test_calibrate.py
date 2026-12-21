@@ -62,3 +62,41 @@ def test_calibrate_command_prints_the_agreement_table(tmp_path):
     assert result.exit_code == 0, result.output
     assert "| Cohen's kappa | 0.500 |" in result.output
     assert "| TPR (judge passes what humans pass) | 0.667 |" in result.output
+
+
+def _verdict(i, first, second, winner):
+    return {"id": i, "first": first, "second": second, "winner": winner}
+
+
+def test_position_bias_counts_order_consistency_and_first_slot_wins():
+    from evalkit.calibrate import PairwiseVerdict, position_bias
+
+    rows = [
+        # q1: picks "base" in both orders -> consistent.
+        _verdict("q1", "base", "cand", "first"),
+        _verdict("q1", "cand", "base", "second"),
+        # q2 and q3: always picks whichever came first -> inconsistent.
+        _verdict("q2", "base", "cand", "first"),
+        _verdict("q2", "cand", "base", "first"),
+        _verdict("q3", "base", "cand", "first"),
+        _verdict("q3", "cand", "base", "first"),
+        # q4: only one order, so it is not a pair; its verdict still counts for the slot rate.
+        _verdict("q4", "base", "cand", "tie"),
+    ]
+    rep = position_bias([PairwiseVerdict.model_validate(r) for r in rows])
+    assert rep.n_pairs == 3
+    assert rep.consistency == pytest.approx(1 / 3)
+    assert rep.inconsistent == ["q2", "q3"]
+    assert rep.n_decisive == 6
+    assert rep.first_slot_rate == pytest.approx(5 / 6)
+    # Exact two-sided binomial test of 5 first-slot wins in 6: (1 + 6 + 6 + 1) / 64.
+    assert rep.p_value == pytest.approx(14 / 64)
+
+
+def test_position_bias_command_reads_a_verdict_file(tmp_path):
+    path = tmp_path / "pairwise.jsonl"
+    rows = [_verdict("q1", "a", "b", "first"), _verdict("q1", "b", "a", "second")]
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    result = CliRunner().invoke(app, ["position-bias", str(path)])
+    assert result.exit_code == 0, result.output
+    assert "| Order consistency | 1.000 |" in result.output

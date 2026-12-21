@@ -141,3 +141,23 @@ def calibrate(
         _emit(rep.model_dump_json(indent=2) + "\n", out)
     else:
         _emit(calibration_md(rep), out)
+
+
+@app.command("position-bias")
+def position_bias(
+    verdicts: Annotated[
+        Path, typer.Argument(help="Pairwise verdicts JSONL {id, first, second, winner}.")
+    ],
+    fmt: Annotated[Format, typer.Option("--format", help="md table or full json.")] = Format.md,
+    out: OutOpt = None,
+) -> None:
+    """Check a pairwise judge for position bias: order consistency and first-slot win rate."""
+    from evalkit.calibrate import position_bias as check_position_bias
+    from evalkit.calibrate import read_pairwise
+    from evalkit.report import position_bias_md
+
+    rep = check_position_bias(read_pairwise(verdicts))
+    if fmt is Format.json:
+        _emit(rep.model_dump_json(indent=2) + "\n", out)
+    else:
+        _emit(position_bias_md(rep), out)

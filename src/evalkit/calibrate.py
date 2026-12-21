@@ -1,8 +1,9 @@
-"""How far a judge can be trusted: agreement between its verdicts and human labels."""
+"""How far a judge can be trusted: agreement with human labels, and position bias in pairwise verdicts."""
 
 from __future__ import annotations
 
-from collections import Counter
+import math
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Literal
 
@@ -100,3 +101,74 @@ def calibrate(
         confusion={"tp": tp, "fp": fp, "fn": fn, "tn": tn},
         disagreements=[i for i, j, h in zip(ids, judge, human, strict=True) if j != h],
     )
+
+
+class PairwiseVerdict(BaseModel):
+    """One pairwise judgment: which of two responses shown in this order won."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    first: str
+    second: str
+    winner: Literal["first", "second", "tie"]
+
+    @property
+    def preferred(self) -> str:
+        return {"first": self.first, "second": self.second, "tie": "tie"}[self.winner]
+
+
+class PositionBiasReport(BaseModel):
+    n_pairs: int
+    consistency: float | None
+    inconsistent: list[str]
+    n_decisive: int
+    first_slot_rate: float | None
+    p_value: float | None
+
+
+def read_pairwise(path: str | Path) -> list[PairwiseVerdict]:
+    path = Path(path)
+    rows: list[PairwiseVerdict] = []
+    for lineno, line in enumerate(path.read_text().splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            rows.append(PairwiseVerdict.model_validate_json(line))
+        except ValidationError as e:
+            raise ValueError(f"{path}:{lineno}: {e}") from e
+    return rows
+
+
+def position_bias(verdicts: list[PairwiseVerdict]) -> PositionBiasReport:
+    """Same pair judged in both orders: does the verdict follow the content or the slot?
+
+    `consistency` is the share of ids whose preferred response survives swapping the order.
+    `first_slot_rate` is the share of non-tie verdicts won by whichever response came first,
+    with an exact two-sided binomial p-value against 0.5.
+    """
+    by_id: dict[str, dict[tuple[str, str], str]] = defaultdict(dict)
+    for v in verdicts:
+        by_id[v.id].setdefault((v.first, v.second), v.preferred)
+    pairs: list[tuple[str, bool]] = []
+    for id_, orders in by_id.items():
+        swapped = next(((a, b) for a, b in orders if (b, a) in orders), None)
+        if swapped is not None:
+            a, b = swapped
+            pairs.append((id_, orders[a, b] == orders[b, a]))
+    decisive = [v for v in verdicts if v.winner != "tie"]
+    firsts = sum(v.winner == "first" for v in decisive)
+    return PositionBiasReport(
+        n_pairs=len(pairs),
+        consistency=sum(ok for _, ok in pairs) / len(pairs) if pairs else None,
+        inconsistent=[id_ for id_, ok in pairs if not ok],
+        n_decisive=len(decisive),
+        first_slot_rate=firsts / len(decisive) if decisive else None,
+        p_value=_binomial_two_sided(firsts, len(decisive)) if decisive else None,
+    )
+
+
+def _binomial_two_sided(k: int, n: int) -> float:
+    """Exact two-sided test against p=0.5: total probability of outcomes no likelier than k."""
+    probs = [math.comb(n, i) / 2**n for i in range(n + 1)]
+    return min(1.0, sum(p for p in probs if p <= probs[k] * (1 + 1e-9)))

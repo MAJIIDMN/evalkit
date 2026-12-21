@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from evalkit.calibrate import CalibrationReport
+from evalkit.calibrate import CalibrationReport, PositionBiasReport
 from evalkit.compare import Comparison
 from evalkit.core.schemas import MetricSummary, RunResult
 from evalkit.gate import GateReport
@@ -121,4 +121,26 @@ def calibration_md(rep: CalibrationReport, max_examples: int = 10) -> str:
         shown = ", ".join(rep.disagreements[:max_examples])
         more = len(rep.disagreements) - max_examples
         lines += ["", f"Disagreements: {shown}" + (f" (+{more} more)" if more > 0 else "")]
+    return "\n".join(lines) + "\n"
+
+
+def position_bias_md(rep: PositionBiasReport, max_examples: int = 10) -> str:
+    lines = [
+        "## Pairwise judge position bias",
+        "",
+        f"{rep.n_pairs} pairs judged in both orders; {rep.n_decisive} non-tie verdicts.",
+        "",
+        "| Statistic | Value |",
+        "|---|---|",
+        f"| Order consistency | {fmt(rep.consistency)} |",
+        f"| First-slot win rate | {fmt(rep.first_slot_rate)} |",
+        f"| p (first-slot rate = 0.5) | {fmt_p(rep.p_value)} |",
+    ]
+    if rep.inconsistent:
+        shown = ", ".join(rep.inconsistent[:max_examples])
+        more = len(rep.inconsistent) - max_examples
+        lines += [
+            "",
+            f"Verdict flips with order: {shown}" + (f" (+{more} more)" if more > 0 else ""),
+        ]
     return "\n".join(lines) + "\n"

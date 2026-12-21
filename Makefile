@@ -35,9 +35,10 @@ gate:             ## gate CAND against BASE with GATE rules; exit 1 on regressio
 demo-gate:        ## 5 degraded + 3 neutral candidates vs the toy baseline -> runs/demo/
 	RUN="$(RUN)" GATE=$(GATE) ./scripts/demo_gate.sh
 
-calibrate:        ## heuristic judge vs human labels on recorded answers: kappa, alpha, TPR/TNR
+calibrate:        ## judge vs human labels (kappa, alpha, TPR/TNR) and pairwise position bias
 	$(RUN) evalkit run -c configs/calibrate.yaml > /dev/null
 	$(RUN) evalkit calibrate runs/calibrate --labels evals/calibration/human_labels.jsonl
+	$(RUN) evalkit position-bias evals/calibration/pairwise_verdicts.jsonl
 
 stages:
 	$(RUN) evalkit stages
