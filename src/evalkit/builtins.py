@@ -1,5 +1,6 @@
 """Import every built-in implementation module so each registers itself."""
 
 from evalkit.datasets import jsonl  # noqa: F401
+from evalkit.judges import heuristic, llm  # noqa: F401
 from evalkit.scorers import deterministic  # noqa: F401
 from evalkit.targets import openai_http, python, toy_bot  # noqa: F401
