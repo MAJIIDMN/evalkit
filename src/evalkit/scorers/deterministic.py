@@ -34,8 +34,9 @@ class BaseScorer:
         self.name = params.name or self.impl
 
     def score(self, example: Example, output: TargetOutput) -> Score:
-        if output.error:
-            return Score(metric=self.name, value=0.0, detail=f"target error: {output.error}")
+        if output.error:  # the worst value in the metric's direction, never a free pass
+            worst = 0.0 if self.higher_is_better else 1.0
+            return Score(metric=self.name, value=worst, detail=f"target error: {output.error}")
         return self._score(example, output)
 
     def _score(self, example: Example, output: TargetOutput) -> Score:
