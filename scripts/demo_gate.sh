@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gate 5 deliberately degraded and 3 neutral candidates against the toy baseline.
-# Exits 1 unless at least 4 of 5 bad candidates fail the gate and no neutral one does (PRD targets).
+# Exits 1 unless at least 4 of 5 bad candidates fail the gate and no neutral one does.
 set -uo pipefail
 
 RUN="${RUN:-uv run --no-sync}"
