@@ -115,3 +115,19 @@ def test_calibration_demo_finds_the_judge_misses():
     assert rep.n == 48 and rep.unmatched == 0
     assert {"f02", "f04", "u09"} <= set(rep.disagreements)
     assert 0 < rep.kappa < 1
+
+
+def test_agent_demo_reports_pass_hat_k_below_pass_at_1_and_caches_each_trial(tmp_path):
+    first = run_eval(cfg("configs/agent.yaml", tmp_path))
+    assert len(first.examples) == 16 and all(len(r.trials) == 3 for r in first.examples)
+    for metric in ("tool_calls", "end_state"):
+        assert first.metrics[f"{metric}^3"].mean < first.metrics[metric].mean
+    second = run_eval(cfg("configs/agent.yaml", tmp_path))
+    assert all(t.output.cached for r in second.examples for t in r.trials)
+    assert second.metrics == first.metrics
+
+
+def test_a_flawless_agent_passes_every_trajectory_check(tmp_path):
+    run = run_eval(cfg("configs/agent.yaml", tmp_path, target={"flakiness": 0.0}))
+    for metric in ("tool_calls", "tool_args", "end_state", "contains", "end_state^3"):
+        assert run.metrics[metric].mean == 1.0, metric

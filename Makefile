@@ -7,7 +7,7 @@ GATE ?= configs/gate.yaml
 BASE ?= runs/toy
 CAND ?= runs/demo/wrong_facts
 
-.PHONY: setup hooks test lint format eval gate demo-gate calibrate stages clean
+.PHONY: setup hooks test lint format eval eval-agent gate demo-gate calibrate stages clean
 
 setup:            ## core + httpx (LLM adapters) + dev tools; enough for tests and the offline demo
 	uv sync --extra llm
@@ -28,6 +28,9 @@ format:
 
 eval:             ## run CONFIG (default: toy baseline) -> runs/<name>/results.json + summary.md
 	$(RUN) evalkit run -c $(CONFIG)
+
+eval-agent:       ## toy support agent, 3 trials per task: trajectory scorers and pass^3
+	$(RUN) evalkit run -c configs/agent.yaml
 
 gate:             ## gate CAND against BASE with GATE rules; exit 1 on regression
 	$(RUN) evalkit gate $(BASE) $(CAND) -c $(GATE)

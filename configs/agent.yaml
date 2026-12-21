@@ -1,0 +1,14 @@
+# Agent demo: the scripted support agent over evals/agent/world.json, three trials per task.
+# Every 0/1 metric gets a pass^3 twin: the share of tasks the agent got right on all three trials.
+name: agent
+description: Toy support agent with 20% per-trial slips; trajectory scorers and pass^3.
+dataset: {impl: jsonl, path: evals/datasets/agent_toy.jsonl}
+target: {impl: toy_agent, flakiness: 0.2, seed: 0}
+trials: 3
+scorers:
+  - {impl: tool_calls}
+  - {impl: tool_args}
+  - {impl: end_state}
+  - {impl: contains}
+cache: {impl: json_dir, path: .evalkit_cache}
+output_dir: runs

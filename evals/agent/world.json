@@ -1,0 +1,118 @@
+{
+  "orders": {
+    "A11": {
+      "status": "delivered",
+      "customer": "C1",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 40
+    },
+    "A12": {
+      "status": "processing",
+      "customer": "C2",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 45
+    },
+    "A13": {
+      "status": "shipped",
+      "customer": "C3",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 50
+    },
+    "A14": {
+      "status": "delivered",
+      "customer": "C4",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 55
+    },
+    "A15": {
+      "status": "shipped",
+      "customer": "C1",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 60
+    },
+    "A16": {
+      "status": "processing",
+      "customer": "C2",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 65
+    },
+    "A17": {
+      "status": "processing",
+      "customer": "C3",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 70
+    },
+    "A18": {
+      "status": "delivered",
+      "customer": "C4",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 75
+    },
+    "A19": {
+      "status": "shipped",
+      "customer": "C1",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 80
+    },
+    "A20": {
+      "status": "processing",
+      "customer": "C2",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 85
+    },
+    "A21": {
+      "status": "delivered",
+      "customer": "C3",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 90
+    },
+    "A22": {
+      "status": "shipped",
+      "customer": "C4",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 95
+    },
+    "A23": {
+      "status": "processing",
+      "customer": "C1",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 100
+    },
+    "A24": {
+      "status": "delivered",
+      "customer": "C2",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 105
+    },
+    "A25": {
+      "status": "shipped",
+      "customer": "C3",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 110
+    },
+    "A26": {
+      "status": "processing",
+      "customer": "C4",
+      "address": "Storgata 1, Troms\u00f8",
+      "total": 115
+    }
+  },
+  "customers": {
+    "C1": {
+      "name": "Ada",
+      "deleted": false
+    },
+    "C2": {
+      "name": "Bo",
+      "deleted": false
+    },
+    "C3": {
+      "name": "Cai",
+      "deleted": false
+    },
+    "C4": {
+      "name": "Dee",
+      "deleted": false
+    }
+  }
+}

@@ -26,4 +26,4 @@ jobs:
       - name: Test
         run: uv run --no-sync pytest
       - name: Offline eval and demo gate (toy data, no API key)
-        run: make eval demo-gate calibrate
+        run: make eval eval-agent demo-gate calibrate
