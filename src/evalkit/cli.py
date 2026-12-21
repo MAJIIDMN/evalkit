@@ -135,15 +135,20 @@ def gate(
     config: Annotated[Path, typer.Option("--config", "-c", help="Gate rules YAML.")],
     out: OutOpt = None,
 ) -> None:
-    """Apply gate rules to BASE vs CAND; print the PR comment; exit 1 on regression."""
+    """Apply gate rules to BASE vs CAND; print the PR comment; exit 1 on regression, 2 on bad input."""
     from evalkit.compare import compare_runs
     from evalkit.config import load_gate
     from evalkit.gate import run_gate
     from evalkit.report import pr_comment_md
     from evalkit.runner import load_run
 
-    gate_cfg = load_gate(config)
-    cmp = compare_runs(load_run(base), load_run(cand), gate_cfg.stats)
+    try:
+        gate_cfg = load_gate(config)
+        base_run, cand_run = load_run(base), load_run(cand)
+    except (OSError, ValueError) as e:  # pydantic's ValidationError is a ValueError
+        typer.echo(f"evalkit: cannot gate: {e}", err=True)
+        raise typer.Exit(2) from e
+    cmp = compare_runs(base_run, cand_run, gate_cfg.stats)
     result = run_gate(cmp, gate_cfg)
     _emit(pr_comment_md(cmp, result), out)
     raise typer.Exit(result.exit_code)
