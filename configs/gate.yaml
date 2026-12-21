@@ -6,4 +6,5 @@ rules:
   - {metric: json_valid, max_drop: 0.05}
   - {metric: judge_correctness, max_drop: 0.05}
   - {metric: latency, max_drop: 50.0}
+correction: holm   # adjust p-values across the rules above (holm | bonferroni | none)
 stats: {confidence: 0.95, resamples: 2000, permutations: 5000, seed: 0}

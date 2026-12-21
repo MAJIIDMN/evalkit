@@ -11,7 +11,7 @@ import hashlib
 import importlib
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -79,6 +79,10 @@ class GateConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     rules: list[GateRule] = Field(min_length=1)
+    correction: Literal["holm", "bonferroni", "none"] = Field(
+        "holm",
+        description="Multiple-comparison adjustment of p-values across the significance rules.",
+    )
     stats: StatsConfig = StatsConfig()
 
 

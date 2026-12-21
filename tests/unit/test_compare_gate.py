@@ -1,3 +1,5 @@
+import pytest
+
 from evalkit.compare import compare_runs
 from evalkit.config import GateConfig
 from evalkit.gate import run_gate
@@ -81,3 +83,31 @@ def test_improvement_passes():
     assert run_gate(
         compare_runs(worse_base, cand([1.0] * N)), gate([{"metric": "contains"}])
     ).passed
+
+
+def test_adjusted_p_values_match_worked_examples():
+    from evalkit.gate import adjust_p_values
+
+    p = [0.01, 0.04, 0.03]
+    assert adjust_p_values(p, "none") == p
+    assert adjust_p_values(p, "bonferroni") == pytest.approx([0.03, 0.12, 0.09])
+    # Holm: sorted 0.01*3, 0.03*2, 0.04*1 -> running max 0.03, 0.06, 0.06.
+    assert adjust_p_values(p, "holm") == pytest.approx([0.03, 0.06, 0.06])
+
+
+def test_holm_correction_keeps_borderline_drops_across_many_rules_from_failing():
+    # Six flips in 40 gives p ~ 2/64 alone: significant at 0.05 for one rule, not for a family.
+    borderline = [0.0] * 6 + [1.0] * (N - 6)
+    base = make_run("base", {m: [1.0] * N for m in ("a", "b", "c")})
+    cand_run = make_run("cand", {"a": [0.0] * 20 + [1.0] * 20, "b": borderline, "c": borderline})
+    cmp = compare_runs(base, cand_run)
+    rules = [{"metric": m, "max_drop": 0.05} for m in ("a", "b", "c")]
+    uncorrected = run_gate(cmp, GateConfig.model_validate({"rules": rules, "correction": "none"}))
+    holm = run_gate(cmp, GateConfig.model_validate({"rules": rules, "correction": "holm"}))
+    assert [v.status for v in uncorrected.verdicts] == ["fail", "fail", "fail"]
+    assert [v.status for v in holm.verdicts] == ["fail", "pass", "pass"]
+    assert holm.verdicts[1].p_adjusted > holm.verdicts[1].p_value
+
+
+def test_holm_is_the_default_correction():
+    assert gate([{"metric": "contains"}]).correction == "holm"

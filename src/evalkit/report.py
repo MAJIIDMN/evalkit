@@ -97,10 +97,10 @@ def pr_comment_md(cmp: Comparison, gate: GateReport, max_examples: int = 10) -> 
             "only shared example ids are compared.",
             "",
         ]
-    lines += ["| Rule | Status | Worse by | p | Reason |", "|---|---|---|---|---|"]
+    lines += ["| Rule | Status | Worse by | p | Adjusted p | Reason |", "|---|---|---|---|---|---|"]
     for v in gate.verdicts:
-        p = fmt_p(v.p_value)
-        lines.append(f"| {v.metric} | {v.status} | {fmt(v.worsening)} | {p} | {v.reason} |")
+        p, adj = fmt_p(v.p_value), fmt_p(v.p_adjusted)
+        lines.append(f"| {v.metric} | {v.status} | {fmt(v.worsening)} | {p} | {adj} | {v.reason} |")
     lines += ["", comparison_table_md(cmp)]
     gated = {v.metric for v in gate.verdicts}
     flips = [f for f in cmp.regressions if f.metric in gated]
