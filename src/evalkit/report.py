@@ -16,6 +16,12 @@ def fmt(v: float | None, signed: bool = False) -> str:
     return format(v, ("+" if signed else "") + spec)
 
 
+def fmt_p(p: float | None) -> str:
+    if p is None:
+        return "—"
+    return "<0.001" if p < 0.001 else f"{p:.3f}"
+
+
 def _ci(s: MetricSummary) -> str:
     return f"{fmt(s.mean)} [{fmt(s.ci_low)}, {fmt(s.ci_high)}]"
 
@@ -52,7 +58,7 @@ def comparison_table_md(cmp: Comparison) -> str:
         delta = (
             f"{fmt(mc.mean_diff, True)} [{fmt(mc.diff_ci_low, True)}, {fmt(mc.diff_ci_high, True)}]"
         )
-        p = "—" if mc.p_value is None else f"{mc.p_value:.3f}"
+        p = fmt_p(mc.p_value)
         lines.append(
             f"| {mc.metric} | {_ci(mc.base)} | {_ci(mc.cand)} | {delta} | {p} | {mc.n_pairs} |"
         )
@@ -70,14 +76,14 @@ def pr_comment_md(cmp: Comparison, gate: GateReport, max_examples: int = 10) -> 
         ]
     lines += ["| Rule | Status | Worse by | p | Reason |", "|---|---|---|---|---|"]
     for v in gate.verdicts:
-        p = "—" if v.p_value is None else f"{v.p_value:.3f}"
+        p = fmt_p(v.p_value)
         lines.append(f"| {v.metric} | {v.status} | {fmt(v.worsening)} | {p} | {v.reason} |")
     lines += ["", comparison_table_md(cmp)]
     gated = {v.metric for v in gate.verdicts}
     flips = [f for f in cmp.regressions if f.metric in gated]
     if flips:
         lines += [
-            f"<details><summary>{len(flips)} example(s) went from pass to fail</summary>",
+            f"<details><summary>{len(flips)} pass-to-fail flips on gated metrics</summary>",
             "",
             "| Example | Metric |",
             "|---|---|",

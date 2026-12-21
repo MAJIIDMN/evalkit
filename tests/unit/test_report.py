@@ -1,7 +1,7 @@
 from evalkit.compare import compare_runs
 from evalkit.config import GateConfig
 from evalkit.gate import run_gate
-from evalkit.report import PR_MARKER, comparison_table_md, fmt, pr_comment_md, run_summary_md
+from evalkit.report import PR_MARKER, comparison_table_md, fmt, fmt_p, pr_comment_md, run_summary_md
 from tests.unit.runs import make_run
 
 BASE = make_run(
@@ -20,6 +20,8 @@ def test_fmt_handles_small_large_and_missing():
     assert fmt(152.25) == "152.2"
     assert fmt(-0.25, signed=True) == "-0.250"
     assert fmt(None) == "—"
+    assert fmt_p(0.0002) == "<0.001"
+    assert fmt_p(0.25) == "0.250"
 
 
 def test_run_summary_lists_each_metric_with_direction():
@@ -43,5 +45,5 @@ def test_pr_comment_has_marker_verdict_rules_and_flipped_examples():
     assert md.startswith(PR_MARKER)
     assert "evalkit gate: FAIL" in md
     assert "Datasets differ" in md
-    assert "8 example(s) went from pass to fail" in md
+    assert "8 pass-to-fail flips on gated metrics" in md
     assert "… 5 more" in md
