@@ -100,3 +100,10 @@ def test_position_bias_command_reads_a_verdict_file(tmp_path):
     result = CliRunner().invoke(app, ["position-bias", str(path)])
     assert result.exit_code == 0, result.output
     assert "| Order consistency | 1.000 |" in result.output
+
+
+def test_read_labels_rejects_an_id_labelled_twice(tmp_path):
+    path = tmp_path / "labels.jsonl"
+    path.write_text('{"id": "a", "label": "pass"}\n{"id": "a", "label": "fail"}\n')
+    with pytest.raises(ValueError, match="duplicate id 'a'"):
+        read_labels(path)

@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict
 
 from evalkit.core.files import read_jsonl_models
 from evalkit.core.schemas import RunResult
+from evalkit.datasets.jsonl import reject_duplicate_ids
 
 Label = Literal["pass", "fail"]
 
@@ -40,7 +41,9 @@ class CalibrationReport(BaseModel):
 
 def read_labels(path: str | Path) -> dict[str, Label]:
     """JSONL of {id, label: pass|fail, note?}, keyed by example id."""
-    return {row.id: row.label for row in read_jsonl_models(path, HumanLabel)}
+    rows = read_jsonl_models(path, HumanLabel)
+    reject_duplicate_ids(path, [r.id for r in rows])
+    return {row.id: row.label for row in rows}
 
 
 def cohens_kappa(a: list[str], b: list[str]) -> float | None:
