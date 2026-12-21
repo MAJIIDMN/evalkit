@@ -109,3 +109,9 @@ def test_configs_without_a_cache_work(repo):
     commit(repo, "no cache")
     result = gate(repo)
     assert result.returncode == 0, result.stderr
+
+
+def test_action_finds_its_comment_by_the_marker_the_report_writes():
+    from evalkit.report import PR_MARKER
+
+    assert f'startswith("{PR_MARKER}")' in (ROOT / "action.yml").read_text()
