@@ -35,6 +35,7 @@ class HfDataset:
 
     def __init__(self, params: HfParams):
         self.params = params
+        self.split = params.split
         self._rows: list[Example] | None = None
 
     def load(self) -> list[Example]:

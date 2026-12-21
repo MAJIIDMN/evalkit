@@ -20,7 +20,7 @@ from evalkit.core.schemas import (
     TargetOutput,
     TrialResult,
 )
-from evalkit.core.stages import Cache, Judge, Scorer, Target
+from evalkit.core.stages import Cache, Dataset, Judge, Scorer, Target
 from evalkit.html_report import run_report_html
 from evalkit.report import run_summary_md
 from evalkit.stats import bootstrap_ci
@@ -29,7 +29,7 @@ from evalkit.stats import bootstrap_ci
 def run_eval(
     cfg: RunConfig, on_example: Callable[[ExampleResult], None] | None = None
 ) -> RunResult:
-    dataset = DATASETS.create(cfg.dataset)
+    dataset: Dataset = DATASETS.create(cfg.dataset)
     target: Target = TARGETS.create(cfg.target)
     scorers: list[Scorer] = [SCORERS.create(s) for s in cfg.scorers]
     judge: Judge | None = JUDGES.create(cfg.judge) if cfg.judge else None
@@ -81,7 +81,7 @@ def run_eval(
         name=cfg.name,
         config_hash=cfg.config_hash(),
         dataset_version=dataset.version(),
-        dataset_split=cfg.dataset.params.get("split", "full"),
+        dataset_split=dataset.split,
         created_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         metrics=summarize(results, directions, cfg.stats),
         by_category={

@@ -9,6 +9,9 @@ from evalkit.core.schemas import Example, Score, TargetOutput
 
 @runtime_checkable
 class Dataset(Protocol):
+    split: str
+    """Which slice of the source was loaded, recorded in results.json."""
+
     def load(self) -> list[Example]: ...
 
     def version(self) -> str:

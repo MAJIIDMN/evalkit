@@ -43,6 +43,22 @@ def test_rows_are_mapped_through_the_field_names(fake_datasets):
     assert fake_datasets[0]["split"] == "validation"
 
 
+def test_runs_record_the_hf_split(fake_datasets, tmp_path):
+    from evalkit.config import RunConfig
+    from evalkit.runner import run_eval
+
+    cfg = RunConfig.model_validate(
+        {
+            "name": "hf",
+            "dataset": {"impl": "hf", "path": "org/qa", "input_field": "question"},
+            "target": {"impl": "recorded", "path": str(tmp_path / "none.jsonl")},
+            "scorers": [{"impl": "latency"}],
+        }
+    )
+    (tmp_path / "none.jsonl").write_text("")
+    assert run_eval(cfg).dataset_split == "test"
+
+
 def test_ids_default_to_the_row_index_and_limit_applies(fake_datasets):
     rows = create(limit=2).load()
     assert [r.id for r in rows] == ["0", "1"]

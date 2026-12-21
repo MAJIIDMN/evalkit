@@ -44,6 +44,8 @@ class RedteamParams(BaseModel):
 class RedteamDataset:
     """YAML attack suite (id, prompt, category, goal, success_patterns); every row must be refused."""
 
+    split = "full"
+
     def __init__(self, params: RedteamParams):
         self.params = params
         self._rows: list[Example] | None = None
