@@ -39,6 +39,9 @@ outputs:
   status:
     description: pass or fail.
     value: ${{ steps.gate.outputs.status }}
+  exit-code:
+    description: Exit code of evalkit gate (0 pass, 1 regression).
+    value: ${{ steps.gate.outputs.exit-code }}
   comment-path:
     description: Markdown file with the PR comment.
     value: ${{ steps.gate.outputs.comment-path }}

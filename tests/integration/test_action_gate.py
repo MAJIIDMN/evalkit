@@ -29,6 +29,10 @@ def git(repo, *args):
     subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
 
 
+def commit(repo, message):
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qam", message)
+
+
 @pytest.fixture
 def repo(tmp_path):
     repo = tmp_path / "app"
@@ -41,7 +45,7 @@ def repo(tmp_path):
     (repo / "gate.yaml").write_text(GATE)
     git(repo, "init", "-q", "-b", "main")
     git(repo, "add", ".")
-    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "base")
+    commit(repo, "base")
     return repo
 
 
@@ -92,3 +96,16 @@ def test_github_outputs_are_written_and_failure_can_be_deferred(repo, tmp_path):
     assert result.returncode == 0, result.stderr
     lines = outputs.read_text().splitlines()
     assert "status=fail" in lines and "exit-code=1" in lines
+
+
+def test_gate_rules_come_from_the_base_commit(repo):
+    (repo / "src" / "app" / "bot.py").write_text(BAD)
+    (repo / "gate.yaml").write_text("rules: [{metric: exact, max_drop: 1.0, min_samples: 10}]\n")
+    assert gate(repo).returncode == 1  # the loosened rules in the PR are ignored
+
+
+def test_configs_without_a_cache_work(repo):
+    (repo / "eval.yaml").write_text(CONFIG.replace("cache: {impl: json_dir, path: .cache}\n", ""))
+    commit(repo, "no cache")
+    result = gate(repo)
+    assert result.returncode == 0, result.stderr

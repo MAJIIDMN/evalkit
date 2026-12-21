@@ -23,12 +23,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      # Optional: keep each side's cache between runs (base and head never share entries).
-      - uses: actions/cache@v4
-        with:
-          path: .evalkit-gate/cache
-          key: evalkit-${{ hashFiles('evals/**', 'configs/**') }}-${{ github.sha }}
-          restore-keys: evalkit-${{ hashFiles('evals/**', 'configs/**') }}-
       - uses: MAJIIDMN/evalkit@v0.1.0
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

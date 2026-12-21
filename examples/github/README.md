@@ -25,7 +25,7 @@ To adopt it:
 | `comment` | `true` | Post or update the PR comment |
 | `fail-on-regression` | `true` | Fail the job when the gate fails |
 
-Outputs: `status` (`pass` or `fail`) and `comment-path`.
+Outputs: `status` (`pass` or `fail`), `exit-code` and `comment-path`.
 
 ## How it runs
 
@@ -38,9 +38,14 @@ BASE_REF=main EVAL_CONFIG=configs/eval.yaml GATE_CONFIG=configs/gate.yaml \
 ```
 
 It checks out `BASE_REF` into a git worktree under `.evalkit-gate/`, runs the config there and in
-the current checkout, and gates the pair. Each side has its own cache under
-`.evalkit-gate/cache/`: the cache key covers the config and the input, not your code, so a shared
-cache would replay the base outputs for a PR that only changed code.
+the current checkout, and gates the pair with the rules from the base commit, so a PR cannot
+loosen the gate it is judged by. A config or rules file that the PR adds is taken from the head.
+
+Each side uses the cache path from its own config, resolved inside its own checkout, so the two
+never share entries. The cache key covers the config and the input, not your code: do not restore
+a cache between CI runs unless the target config changes whenever the code does (for example a
+prompt version passed through the target's `kwargs`). The base run uses the head's evalkit and
+dependencies, so both sides are scored by the same metric code.
 
 The repository is private: a workflow in another repository can use the action only if that
 repository may access this one (Settings → Actions → Access).

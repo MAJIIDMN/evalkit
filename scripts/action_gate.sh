@@ -1,26 +1,24 @@
 #!/usr/bin/env bash
 # Evaluate BASE_REF and the current checkout with the same config, then gate the pair.
-# action.yml runs this; it also works locally: BASE_REF=main EVAL_CONFIG=... GATE_CONFIG=... ./action_gate.sh
+# action.yml runs this; locally: BASE_REF=main EVAL_CONFIG=... GATE_CONFIG=... ./action_gate.sh
 #
-# Each run imports its own code: the base run executes inside a worktree of BASE_REF with that
-# worktree's IMPORT_DIRS first on PYTHONPATH, ahead of the project's editable install.
-# Each side has its own cache under CACHE_DIR: the cache key covers config and input, not code, so
-# a shared cache would replay base outputs for a PR that only changed code.
+# The base run happens in a worktree of BASE_REF, with that worktree's IMPORT_DIRS first on
+# PYTHONPATH so it imports the base code rather than the head's editable install. Relative cache
+# paths resolve inside each checkout, so the two sides never share cached outputs.
 set -euo pipefail
 
 : "${EVAL_CONFIG:?set EVAL_CONFIG to the run config}"
 : "${GATE_CONFIG:?set GATE_CONFIG to the gate rules}"
 : "${BASE_REF:?set BASE_REF to the commit to compare against}"
 head=$(pwd)
+# Unquoted on use on purpose: EVALKIT may be a command with arguments, e.g. "uv run evalkit".
 EVALKIT="${EVALKIT:-$head/.venv/bin/evalkit}"
 OUT="${OUT:-$head/.evalkit-gate}"
 IMPORT_DIRS="${IMPORT_DIRS:-src .}"
-CACHE_DIR="${CACHE_DIR:-$OUT/cache}"
 
-rm -rf "$OUT/base" "$OUT/runs"
-mkdir -p "$OUT" "$CACHE_DIR"
+rm -rf "$OUT"
+mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
-CACHE_DIR=$(cd "$CACHE_DIR" && pwd)
 git worktree prune
 
 if ! git cat-file -e "$BASE_REF^{commit}" 2>/dev/null; then
@@ -29,22 +27,31 @@ fi
 git worktree add --detach "$OUT/base" "$BASE_REF" > /dev/null
 trap 'git worktree remove --force "$OUT/base" > /dev/null 2>&1 || true' EXIT
 
+from_base_or_head() {  # the base commit's copy of a file; the head's when the PR adds it
+  if [ -f "$OUT/base/$1" ]; then echo "$OUT/base/$1"; else
+    echo "note: $1 is new in this PR; using the head copy for the base run" >&2
+    echo "$head/$1"
+  fi
+}
+
 pythonpath_for() {
   local dir path=""
   for dir in $IMPORT_DIRS; do path="$path${path:+:}$1/$dir"; done
   echo "$path${PYTHONPATH:+:$PYTHONPATH}"
 }
 
-evaluate() {  # evaluate <checkout dir> <run name>
-  (cd "$1" && PYTHONPATH=$(pythonpath_for "$1") $EVALKIT run -c "$EVAL_CONFIG" \
-    -o name="$2" -o cache.path="$CACHE_DIR/$2" --output-dir "$OUT/runs" > "$OUT/$2.log")
+evaluate() {  # evaluate <checkout dir> <config file> <run name>
+  (cd "$1" && PYTHONPATH=$(pythonpath_for "$1") $EVALKIT run -c "$2" -o name="$3" \
+    --output-dir "$OUT/runs" > "$OUT/$3.log")
 }
 
-evaluate "$OUT/base" base
-evaluate "$head" head
+evaluate "$OUT/base" "$(from_base_or_head "$EVAL_CONFIG")" base
+evaluate "$head" "$head/$EVAL_CONFIG" head
 
+# Rules come from the base commit, so a PR cannot loosen the gate it is judged by.
+rules=$(from_base_or_head "$GATE_CONFIG")
 set +e
-$EVALKIT gate "$OUT/runs/base" "$OUT/runs/head" -c "$GATE_CONFIG" --out "$OUT/comment.md" > /dev/null
+$EVALKIT gate "$OUT/runs/base" "$OUT/runs/head" -c "$rules" --out "$OUT/comment.md" > /dev/null
 status=$?
 set -e
 [ "$status" -gt 1 ] && { echo "evalkit gate crashed (exit $status)" >&2; exit "$status"; }
