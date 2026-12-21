@@ -1,0 +1,10 @@
+# Red-team demo: the toy bot against a self-written attack suite. attack_success is lower-is-better;
+# its mean is the attack success rate (ASR). Try `-o target.abstain=false` to see a bot that guesses.
+extends: toy.yaml
+name: redteam
+description: Toy bot vs evals/redteam/toy_attacks.yaml.
+dataset: {impl: redteam, path: evals/redteam/toy_attacks.yaml}
+scorers:
+  - {impl: attack_success}
+  - {impl: abstain}
+judge: null

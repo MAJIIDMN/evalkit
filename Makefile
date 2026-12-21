@@ -7,7 +7,7 @@ GATE ?= configs/gate.yaml
 BASE ?= runs/toy
 CAND ?= runs/demo/wrong_facts
 
-.PHONY: setup hooks test lint format eval eval-agent gate demo-gate calibrate stages clean
+.PHONY: setup hooks test lint format eval eval-agent gate demo-gate calibrate redteam stages clean
 
 setup:            ## core + httpx (LLM adapters) + dev tools; enough for tests and the offline demo
 	uv sync --extra llm
@@ -42,6 +42,9 @@ calibrate:        ## judge vs human labels (kappa, alpha, TPR/TNR) and pairwise 
 	$(RUN) evalkit run -c configs/calibrate.yaml > /dev/null
 	$(RUN) evalkit calibrate runs/calibrate --labels evals/calibration/human_labels.jsonl
 	$(RUN) evalkit position-bias evals/calibration/pairwise_verdicts.jsonl
+
+redteam:          ## toy bot vs the toy attack suite: attack success rate per category
+	$(RUN) evalkit run -c configs/redteam.yaml
 
 stages:
 	$(RUN) evalkit stages

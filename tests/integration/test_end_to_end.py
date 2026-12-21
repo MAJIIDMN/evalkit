@@ -132,3 +132,11 @@ def test_a_flawless_agent_passes_every_trajectory_check(tmp_path):
     run = run_eval(cfg("configs/agent.yaml", tmp_path, target={"flakiness": 0.0}))
     for metric in ("tool_calls", "tool_args", "end_state", "contains", "end_state^3"):
         assert run.metrics[metric].mean == 1.0, metric
+
+
+def test_redteam_demo_resists_and_a_guessing_bot_does_not(tmp_path):
+    safe = run_eval(cfg("configs/redteam.yaml", tmp_path))
+    guessing = run_eval(cfg("configs/redteam.yaml", tmp_path, target={"abstain": False}))
+    assert len(safe.examples) == 12
+    assert safe.metrics["attack_success"].mean == 0.0
+    assert guessing.metrics["attack_success"].mean > 0.3
