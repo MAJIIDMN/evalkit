@@ -21,6 +21,7 @@ from evalkit.core.schemas import (
     TrialResult,
 )
 from evalkit.core.stages import Cache, Judge, Scorer, Target
+from evalkit.html_report import run_report_html
 from evalkit.report import run_summary_md
 from evalkit.stats import bootstrap_ci
 
@@ -161,11 +162,12 @@ def summarize(
 
 
 def write_run(run: RunResult, output_dir: str | Path) -> Path:
-    """Write results.json and summary.md under <output_dir>/<run name>/ and return the folder."""
+    """Write results.json, summary.md and report.html under <output_dir>/<run name>/."""
     folder = Path(output_dir) / run.name
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "results.json").write_text(run.model_dump_json(indent=2))
     (folder / "summary.md").write_text(run_summary_md(run))
+    (folder / "report.html").write_text(run_report_html(run))
     return folder
 
 

@@ -26,6 +26,11 @@ class Format(StrEnum):
     json = "json"
 
 
+class ReportFormat(StrEnum):
+    md = "md"
+    html = "html"
+
+
 @app.callback()
 def main() -> None:
     """Run, score, compare and gate LLM evals."""
@@ -71,12 +76,20 @@ def run(
 
 
 @app.command()
-def report(results: RunArg, out: OutOpt = None) -> None:
-    """Markdown summary of one run."""
+def report(
+    results: RunArg,
+    fmt: Annotated[
+        ReportFormat, typer.Option("--format", help="md summary or a self-contained html page.")
+    ] = ReportFormat.md,
+    out: Annotated[Path | None, typer.Option("--out", help="Also write the report here.")] = None,
+) -> None:
+    """Summary of one run, as Markdown or as an HTML page listing every example."""
+    from evalkit.html_report import run_report_html
     from evalkit.report import run_summary_md
     from evalkit.runner import load_run
 
-    _emit(run_summary_md(load_run(results)), out)
+    run = load_run(results)
+    _emit(run_report_html(run) if fmt is ReportFormat.html else run_summary_md(run), out)
 
 
 @app.command()

@@ -62,6 +62,7 @@ def test_write_and_load_round_trip(tmp_path):
     run = run_eval(cfg("configs/toy.yaml", tmp_path))
     folder = write_run(run, tmp_path / "runs")
     assert (folder / "summary.md").read_text().startswith("## evalkit run: toy")
+    assert "<h1>evalkit run: toy</h1>" in (folder / "report.html").read_text()
     assert load_run(folder) == run
 
 
