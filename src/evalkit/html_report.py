@@ -1,11 +1,12 @@
-"""Self-contained HTML report for one run: metric table with CI bars, categories, every example."""
+"""Self-contained HTML pages: one run (metrics with CI bars, categories, every example) and a trend
+across runs (one sparkline per metric)."""
 
 from __future__ import annotations
 
 from html import escape
 
 from evalkit.core.schemas import ExampleResult, MetricSummary, RunResult
-from evalkit.report import fmt
+from evalkit.report import chronological, fmt, trend_metrics
 
 STYLE = """
 body { font: 14px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 72rem; color: #1d1d1f; }
@@ -112,3 +113,49 @@ def _score_cell(metric: str, value: float | None, detail: str | None) -> str:
     if detail:
         text += f' <span class="meta">({escape(detail)})</span>'
     return text
+
+
+def trend_html(runs: list[RunResult]) -> str:
+    ordered = chronological(runs)
+    metrics = trend_metrics(ordered)
+    head = "".join(f"<th>{escape(m)}</th>" for m in metrics)
+    spark = "".join(f"<td>{_sparkline([r.metrics.get(m) for r in ordered])}</td>" for m in metrics)
+    rows = [f"<table><tr><th>Run</th><th>Created</th>{head}</tr>"]
+    rows.append(f"<tr><td></td><td class=meta>trend</td>{spark}</tr>")
+    for r in ordered:
+        cells = "".join(
+            f"<td class=num>{fmt(r.metrics[m].mean) if m in r.metrics else '—'}</td>"
+            for m in metrics
+        )
+        rows.append(f"<tr><td>{escape(r.name)}</td><td>{escape(r.created_at)}</td>{cells}</tr>")
+    return (
+        "\n".join(
+            [
+                "<!doctype html>",
+                '<html lang="en"><head><meta charset="utf-8">',
+                f"<title>evalkit trend</title><style>{STYLE}</style></head><body>",
+                f"<h1>evalkit trend over {len(ordered)} runs</h1>",
+                "\n".join(rows) + "</table>",
+                "</body></html>",
+            ]
+        )
+        + "\n"
+    )
+
+
+def _sparkline(summaries: list[MetricSummary | None], width: int = 120, height: int = 28) -> str:
+    """Polyline of the means, scaled to their own range; empty with fewer than two points."""
+    points = [(i, s.mean) for i, s in enumerate(summaries) if s is not None and s.mean is not None]
+    if len(points) < 2:
+        return ""
+    lo, hi = min(v for _, v in points), max(v for _, v in points)
+    span = (hi - lo) or 1.0
+    last = len(summaries) - 1 or 1
+    coords = " ".join(
+        f"{i / last * (width - 4) + 2:.1f},{height - 2 - (v - lo) / span * (height - 4):.1f}"
+        for i, v in points
+    )
+    return (
+        f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img">'
+        f'<polyline points="{coords}" fill="none" stroke="#1d4f91" stroke-width="1.5"/></svg>'
+    )

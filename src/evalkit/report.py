@@ -1,4 +1,4 @@
-"""Markdown renderers: run summary, baseline-vs-candidate table, PR comment, judge calibration."""
+"""Markdown renderers: run summary, comparison table, PR comment, trend, judge calibration."""
 
 from __future__ import annotations
 
@@ -47,6 +47,28 @@ def run_summary_md(run: RunResult) -> str:
         for cat, summaries in run.by_category.items():
             cells = [fmt(summaries[m].mean) if m in summaries else "—" for m in metrics]
             lines.append(f"| {cat} | " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
+def chronological(runs: list[RunResult]) -> list[RunResult]:
+    return sorted(runs, key=lambda r: r.created_at)
+
+
+def trend_metrics(runs: list[RunResult]) -> list[str]:
+    """Every metric seen in any run, in first-seen order."""
+    return list(dict.fromkeys(m for r in chronological(runs) for m in r.metrics))
+
+
+def trend_md(runs: list[RunResult]) -> str:
+    """One row per run, oldest first, one column per metric mean."""
+    metrics = trend_metrics(runs)
+    lines = [
+        "| Run | Created | " + " | ".join(metrics) + " |",
+        "|---|---" + "|---" * len(metrics) + "|",
+    ]
+    for r in chronological(runs):
+        cells = [fmt(r.metrics[m].mean) if m in r.metrics else "—" for m in metrics]
+        lines.append(f"| {r.name} | {r.created_at} | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 

@@ -18,7 +18,7 @@ OverrideOpt = Annotated[
     list[str] | None, typer.Option("--override", "-o", help="key.path=value, repeatable.")
 ]
 RunArg = Annotated[Path, typer.Argument(help="results.json or the run folder holding it.")]
-OutOpt = Annotated[Path | None, typer.Option("--out", help="Also write the Markdown here.")]
+OutOpt = Annotated[Path | None, typer.Option("--out", help="Also write the output to this file.")]
 
 
 class Format(StrEnum):
@@ -81,7 +81,7 @@ def report(
     fmt: Annotated[
         ReportFormat, typer.Option("--format", help="md summary or a self-contained html page.")
     ] = ReportFormat.md,
-    out: Annotated[Path | None, typer.Option("--out", help="Also write the report here.")] = None,
+    out: OutOpt = None,
 ) -> None:
     """Summary of one run, as Markdown or as an HTML page listing every example."""
     from evalkit.html_report import run_report_html
@@ -90,6 +90,23 @@ def report(
 
     run = load_run(results)
     _emit(run_report_html(run) if fmt is ReportFormat.html else run_summary_md(run), out)
+
+
+@app.command()
+def trend(
+    results: Annotated[list[Path], typer.Argument(help="Run folders or results.json files.")],
+    fmt: Annotated[
+        ReportFormat, typer.Option("--format", help="md table or html page with sparklines.")
+    ] = ReportFormat.md,
+    out: OutOpt = None,
+) -> None:
+    """Metric means across several runs, oldest first."""
+    from evalkit.html_report import trend_html
+    from evalkit.report import trend_md
+    from evalkit.runner import load_run
+
+    runs = [load_run(p) for p in results]
+    _emit(trend_html(runs) if fmt is ReportFormat.html else trend_md(runs), out)
 
 
 @app.command()
