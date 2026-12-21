@@ -1,3 +1,4 @@
 """Import every built-in implementation module so each registers itself."""
 
 from evalkit.datasets import jsonl  # noqa: F401
+from evalkit.targets import python, toy_bot  # noqa: F401

@@ -1,0 +1,18 @@
+{"id": "kb-01", "text": "Kestrel Instruments was founded in 2009 in Troms\u00f8, Norway.", "entities": ["kestrel"], "aspects": ["when was", "what year", "where was", "founded in"]}
+{"id": "kb-02", "text": "Kestrel Instruments was founded by Ingrid Solberg, a former glaciologist.", "entities": ["kestrel"], "aspects": ["who founded", "founder"]}
+{"id": "kb-03", "text": "The Petrel P2 drone measures wind speed, humidity and air pressure.", "entities": ["petrel", "p2"], "aspects": ["measure", "sensor"]}
+{"id": "kb-04", "text": "The Petrel P2 has a maximum flight time of 47 minutes.", "entities": ["petrel", "p2"], "aspects": ["flight time", "fly for", "flies for"]}
+{"id": "kb-05", "text": "The Petrel P2 weighs 1.8 kilograms.", "entities": ["petrel", "p2"], "aspects": ["weigh", "heavy"]}
+{"id": "kb-06", "text": "The Skua S1 ground station has a range of 12 kilometres.", "entities": ["skua", "s1"], "aspects": ["range", "how far"]}
+{"id": "kb-07", "text": "The Skua S1 ground station runs on the open-source firmware TernOS.", "entities": ["skua", "s1"], "aspects": ["firmware", "software"]}
+{"id": "kb-08", "text": "TernOS is released under the Apache 2.0 license.", "entities": ["ternos"], "aspects": ["license", "licence"]}
+{"id": "kb-09", "text": "The Petrel P2 is rated to fly in temperatures down to minus 30 degrees Celsius.", "entities": ["petrel", "p2"], "aspects": ["temperature", "cold"]}
+{"id": "kb-10", "text": "Kestrel Instruments has 140 employees.", "entities": ["kestrel"], "aspects": ["employees", "staff"]}
+{"id": "kb-11", "text": "Kestrel Instruments opened a second office in Calgary, Canada, in 2016.", "entities": ["kestrel"], "aspects": ["second office"]}
+{"id": "kb-12", "text": "The Fulmar F3 buoy records sea surface temperature every 10 minutes.", "entities": ["fulmar", "f3"], "aspects": ["sea surface", "how often"]}
+{"id": "kb-13", "text": "The Fulmar F3 buoy is powered by a 60-watt solar panel.", "entities": ["fulmar", "f3"], "aspects": ["powered", "solar"]}
+{"id": "kb-14", "text": "Data from all Kestrel devices is stored in the Aurora cloud platform.", "entities": ["kestrel devices", "kestrel device"], "aspects": ["stored", "stores"]}
+{"id": "kb-15", "text": "The Aurora cloud platform keeps raw readings for 5 years.", "entities": ["aurora"], "aspects": ["keep", "retain"]}
+{"id": "kb-16", "text": "Kestrel's warranty covers drones for 2 years and buoys for 3 years.", "entities": ["warranty"], "aspects": ["warranty"]}
+{"id": "kb-17", "text": "Ingrid Solberg studied at the University of Bergen.", "entities": ["ingrid", "solberg"], "aspects": ["study", "studied", "university"]}
+{"id": "kb-18", "text": "The Petrel P2 launched in 2021 at a price of 4,900 euros.", "entities": ["petrel", "p2"], "aspects": ["price", "cost"]}
