@@ -191,3 +191,26 @@ def position_bias(
         _emit(rep.model_dump_json(indent=2) + "\n", out)
     else:
         _emit(position_bias_md(rep), out)
+
+
+class ExportFormat(StrEnum):
+    inspect = "inspect"
+    promptfoo = "promptfoo"
+
+
+@app.command()
+def export(
+    config: ConfigOpt,
+    fmt: Annotated[
+        ExportFormat, typer.Option("--format", help="inspect (JSONL) or promptfoo (tests YAML).")
+    ],
+    override: OverrideOpt = None,
+    out: OutOpt = None,
+) -> None:
+    """Write CONFIG's dataset as Inspect AI samples or promptfoo test cases."""
+    from evalkit.config import load_config, parse_overrides
+    from evalkit.core.registry import DATASETS
+    from evalkit.export import WRITERS
+
+    cfg = load_config(config, parse_overrides(override or []))
+    _emit(WRITERS[fmt.value](DATASETS.create(cfg.dataset).load()), out)
