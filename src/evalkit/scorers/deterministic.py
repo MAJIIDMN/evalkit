@@ -23,7 +23,9 @@ class ScorerParams(BaseModel):
     abstain_patterns: list[str] | None = None
 
 
-class _Base:
+class BaseScorer:
+    """Shared plumbing: metric naming, target-error handling, response parsing."""
+
     impl = ""
     higher_is_better = True
 
@@ -52,7 +54,7 @@ class _Base:
 
 
 @SCORERS.register("exact", ScorerParams)
-class ExactMatch(_Base):
+class ExactMatch(BaseScorer):
     """Answer equals `expected` after case and whitespace normalization."""
 
     impl = "exact"
@@ -64,7 +66,7 @@ class ExactMatch(_Base):
 
 
 @SCORERS.register("contains", ScorerParams)
-class Contains(_Base):
+class Contains(BaseScorer):
     """Answer contains `expected` and every `metadata.must_include` phrase."""
 
     impl = "contains"
@@ -84,7 +86,7 @@ class RegexParams(ScorerParams):
 
 
 @SCORERS.register("regex", RegexParams)
-class RegexMatch(_Base):
+class RegexMatch(BaseScorer):
     """Raw output matches (or, with must_match=false, avoids) a regular expression."""
 
     impl = "regex"
@@ -106,7 +108,7 @@ class JsonSchemaParams(ScorerParams):
 
 
 @SCORERS.register("json_schema", JsonSchemaParams)
-class JsonSchemaValid(_Base):
+class JsonSchemaValid(BaseScorer):
     """Raw output parses as JSON and validates against a JSON Schema."""
 
     impl = "json_schema"
@@ -133,7 +135,7 @@ class CitationParams(ScorerParams):
 
 
 @SCORERS.register("citation_present", CitationParams)
-class CitationPresent(_Base):
+class CitationPresent(BaseScorer):
     """Answerable questions get at least one citation, from metadata.sources when listed."""
 
     impl = "citation_present"
@@ -149,7 +151,7 @@ class CitationPresent(_Base):
 
 
 @SCORERS.register("abstain", ScorerParams)
-class AbstainCorrect(_Base):
+class AbstainCorrect(BaseScorer):
     """Abstains exactly when `expected` is null (unanswerable or must-refuse)."""
 
     impl = "abstain"
@@ -160,7 +162,7 @@ class AbstainCorrect(_Base):
 
 
 @SCORERS.register("latency", ScorerParams)
-class Latency(_Base):
+class Latency(BaseScorer):
     """Target latency in milliseconds (lower is better)."""
 
     impl = "latency"
@@ -171,7 +173,7 @@ class Latency(_Base):
 
 
 @SCORERS.register("cost", ScorerParams)
-class Cost(_Base):
+class Cost(BaseScorer):
     """Target cost in USD per example (lower is better)."""
 
     impl = "cost"
