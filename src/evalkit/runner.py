@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from statistics import fmean
 
 from evalkit.cache import cache_key
 from evalkit.config import RunConfig, StatsConfig
@@ -17,6 +18,7 @@ from evalkit.core.schemas import (
     RunResult,
     Score,
     TargetOutput,
+    TrialResult,
 )
 from evalkit.core.stages import Cache, Judge, Scorer, Target
 from evalkit.report import run_summary_md
@@ -41,24 +43,36 @@ def run_eval(
     judge_spec = cfg.judge.model_dump(mode="json") if cfg.judge else None
     results: list[ExampleResult] = []
     for ex in dataset.load():
-        output = _target_output(target, target_spec, cache, ex)
-        scores = [s.score(ex, output) for s in scorers]
-        if judge is not None:
-            scores.append(_judge_score(judge, judge_spec, cache, ex, output))
+        trials: list[TrialResult] = []
+        details: dict[str, str] = {}
+        for t in range(cfg.trials):
+            # Each call sees its trial number, so seeded targets can vary between trials.
+            trial_ex = ex.model_copy(update={"metadata": {**ex.metadata, "trial": t}})
+            output = _target_output(target, target_spec, cache, trial_ex, t)
+            scores = [s.score(trial_ex, output) for s in scorers]
+            if judge is not None:
+                scores.append(_judge_score(judge, judge_spec, cache, trial_ex, output))
+            trials.append(TrialResult(output=output, scores={s.metric: s.value for s in scores}))
+            for s in scores:
+                if s.detail:
+                    details.setdefault(s.metric, s.detail)
         result = ExampleResult(
             example_id=ex.id,
             category=ex.category,
             input=ex.input,
             expected=ex.expected,
-            output=output,
-            scores={s.metric: s.value for s in scores},
-            details={s.metric: s.detail for s in scores if s.detail},
+            output=trials[0].output,
+            scores=trials[0].scores,
+            details=details,
+            trials=trials if cfg.trials > 1 else [],
         )
         results.append(result)
         if on_example:
             on_example(result)
 
     directions = {g.name: g.higher_is_better for g in graders}
+    if cfg.trials > 1:
+        directions |= _aggregate_trials(results, directions, cfg.trials)
     by_category: dict[str, list[ExampleResult]] = defaultdict(list)
     for r in results:
         by_category[r.category].append(r)
@@ -76,8 +90,32 @@ def run_eval(
     )
 
 
-def _target_output(target: Target, spec: dict, cache: Cache, ex: Example) -> TargetOutput:
-    key = cache_key("target", spec, ex.input)
+def _aggregate_trials(
+    results: list[ExampleResult], directions: dict[str, bool], k: int
+) -> dict[str, bool]:
+    """Set each example's scores to trial means; add `<metric>^k` for higher-is-better 0/1 metrics."""
+    metrics = list(directions)
+    binary = [
+        m
+        for m in metrics
+        if directions[m]
+        and all(t.scores.get(m) in (None, 0.0, 1.0) for r in results for t in r.trials)
+    ]
+    for r in results:
+        scores: dict[str, float | None] = {}
+        for m in metrics:
+            values = [t.scores[m] for t in r.trials if t.scores.get(m) is not None]
+            scores[m] = fmean(values) if values else None
+            if m in binary:
+                scores[f"{m}^{k}"] = float(all(v == 1.0 for v in values)) if values else None
+        r.scores = scores
+    return {f"{m}^{k}": True for m in binary}
+
+
+def _target_output(
+    target: Target, spec: dict, cache: Cache, ex: Example, trial: int
+) -> TargetOutput:
+    key = cache_key("target", spec, ex.input, *([trial] if trial else []))
     hit = cache.get(key)
     if hit is not None:
         return TargetOutput.model_validate({**hit, "cached": True})

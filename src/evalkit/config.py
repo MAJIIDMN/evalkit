@@ -42,6 +42,9 @@ class RunConfig(BaseModel):
     target: StageSpec
     scorers: list[StageSpec] = Field(min_length=1)
     judge: StageSpec | None = None
+    trials: int = Field(
+        1, ge=1, description="Runs per example; k > 1 adds pass^k for every 0/1 metric."
+    )
     cache: StageSpec = StageSpec(impl="none")
     stats: StatsConfig = StatsConfig()
     output_dir: str = "runs"

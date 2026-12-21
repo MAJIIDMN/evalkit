@@ -56,7 +56,16 @@ class Score(BaseModel):
     detail: str = ""
 
 
+class TrialResult(BaseModel):
+    output: TargetOutput
+    scores: dict[str, float | None]
+
+
 class ExampleResult(BaseModel):
+    """Scores of one example. With `trials: k > 1`, `scores` holds each metric's mean over the
+    trials (pass@1 for 0/1 metrics) plus `<metric>^k` = 1.0 when every trial passed, `output` is
+    the first trial's, and `trials` keeps every trial."""
+
     example_id: str
     category: str
     input: str
@@ -64,6 +73,7 @@ class ExampleResult(BaseModel):
     output: TargetOutput
     scores: dict[str, float | None]
     details: dict[str, str] = Field(default_factory=dict)
+    trials: list[TrialResult] = Field(default_factory=list)
 
 
 class MetricSummary(BaseModel):
