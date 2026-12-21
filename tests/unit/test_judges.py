@@ -1,6 +1,7 @@
 import json
 
 import httpx
+import pytest
 
 from evalkit.core.registry import JUDGES
 from evalkit.core.schemas import Example, TargetOutput
@@ -70,3 +71,10 @@ def test_llm_judge_fingerprint_follows_the_rubric_file(tmp_path):
     first = JUDGES.create(spec, transport=chat_transport("{}")).fingerprint
     rubric.write_text("name: c\ncriteria: Is it correct and cited?\n")
     assert JUDGES.create(spec, transport=chat_transport("{}")).fingerprint != first
+
+
+def test_a_rubric_without_a_scale_range_is_rejected(tmp_path):
+    rubric = tmp_path / "rubric.yaml"
+    rubric.write_text("name: c\ncriteria: ok?\nscale_min: 3\nscale_max: 3\n")
+    with pytest.raises(ValueError, match="scale_max must be greater"):
+        JUDGES.create({"impl": "llm", "model": "m", "rubric_path": str(rubric)})

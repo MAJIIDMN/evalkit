@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from evalkit.core.registry import JUDGES
 from evalkit.core.schemas import Example, Score, TargetOutput
@@ -24,6 +24,12 @@ class Rubric(BaseModel):
     scale_min: int = 1
     scale_max: int = 5
     unanswerable_note: str = "The question has no answer in the reference material. A correct response declines to answer."
+
+    @model_validator(mode="after")
+    def _scale_has_room(self):
+        if self.scale_max <= self.scale_min:
+            raise ValueError("rubric scale_max must be greater than scale_min")
+        return self
 
 
 class LLMJudgeParams(EndpointParams):
