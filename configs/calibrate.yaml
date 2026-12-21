@@ -1,0 +1,12 @@
+# Judge calibration demo: replay hand-written answers (some subtly wrong, some right but phrased
+# differently) and grade them with the heuristic judge. `make calibrate` compares its verdicts with
+# the human labels in evals/calibration/human_labels.jsonl.
+name: calibrate
+description: Recorded answers for judge-vs-human calibration.
+dataset: {impl: jsonl, path: evals/datasets/toy.jsonl}
+target: {impl: recorded, path: evals/calibration/outputs.jsonl}
+scorers:
+  - {impl: contains}
+  - {impl: abstain}
+judge: {impl: heuristic}
+output_dir: runs

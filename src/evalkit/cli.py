@@ -117,3 +117,27 @@ def gate(
     result = run_gate(cmp, gate_cfg)
     _emit(pr_comment_md(cmp, result), out)
     raise typer.Exit(result.exit_code)
+
+
+@app.command()
+def calibrate(
+    results: RunArg,
+    labels: Annotated[Path, typer.Option("--labels", help="Human labels JSONL {id, label}.")],
+    metric: Annotated[str, typer.Option("--metric", help="Judge metric to check.")] = (
+        "judge_correctness"
+    ),
+    threshold: Annotated[float, typer.Option(help="Judge value at or above = pass.")] = 0.5,
+    fmt: Annotated[Format, typer.Option("--format", help="md table or full json.")] = Format.md,
+    out: OutOpt = None,
+) -> None:
+    """Agreement of a run's judge with human labels: kappa, alpha, TPR/TNR, confusion matrix."""
+    from evalkit.calibrate import calibrate as run_calibration
+    from evalkit.calibrate import read_labels
+    from evalkit.report import calibration_md
+    from evalkit.runner import load_run
+
+    rep = run_calibration(load_run(results), read_labels(labels), metric, threshold)
+    if fmt is Format.json:
+        _emit(rep.model_dump_json(indent=2) + "\n", out)
+    else:
+        _emit(calibration_md(rep), out)

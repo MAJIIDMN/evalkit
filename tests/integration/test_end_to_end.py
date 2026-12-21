@@ -105,3 +105,13 @@ def test_every_shipped_config_loads():
     for p in paths:
         if p.name != "gate.yaml":
             assert load_config(p).name == p.stem
+
+
+def test_calibration_demo_finds_the_judge_misses():
+    from evalkit.calibrate import calibrate, read_labels
+
+    run = run_eval(load_config("configs/calibrate.yaml"))
+    rep = calibrate(run, read_labels("evals/calibration/human_labels.jsonl"), "judge_correctness")
+    assert rep.n == 48 and rep.unmatched == 0
+    assert {"f02", "f04", "u09"} <= set(rep.disagreements)
+    assert 0 < rep.kappa < 1

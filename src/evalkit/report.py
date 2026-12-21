@@ -1,7 +1,8 @@
-"""Markdown renderers: a run summary, a baseline-vs-candidate table, and the PR comment."""
+"""Markdown renderers: run summary, baseline-vs-candidate table, PR comment, judge calibration."""
 
 from __future__ import annotations
 
+from evalkit.calibrate import CalibrationReport
 from evalkit.compare import Comparison
 from evalkit.core.schemas import MetricSummary, RunResult
 from evalkit.gate import GateReport
@@ -92,4 +93,32 @@ def pr_comment_md(cmp: Comparison, gate: GateReport, max_examples: int = 10) -> 
         if len(flips) > max_examples:
             lines.append(f"| … {len(flips) - max_examples} more | |")
         lines += ["", "</details>"]
+    return "\n".join(lines) + "\n"
+
+
+def calibration_md(rep: CalibrationReport, max_examples: int = 10) -> str:
+    c = rep.confusion
+    lines = [
+        f"## Judge calibration: `{rep.metric}` in run `{rep.run_name}`",
+        "",
+        f"{rep.n} examples with both a judge verdict (pass = value >= {rep.threshold:g}) "
+        f"and a human label; {rep.unmatched} labels unmatched.",
+        "",
+        "| Statistic | Value |",
+        "|---|---|",
+        f"| Raw agreement | {fmt(rep.agreement)} |",
+        f"| Cohen's kappa | {fmt(rep.kappa)} |",
+        f"| Krippendorff's alpha (nominal) | {fmt(rep.alpha)} |",
+        f"| TPR (judge passes what humans pass) | {fmt(rep.tpr)} |",
+        f"| TNR (judge fails what humans fail) | {fmt(rep.tnr)} |",
+        "",
+        "| | Human pass | Human fail |",
+        "|---|---|---|",
+        f"| Judge pass | {c['tp']} | {c['fp']} |",
+        f"| Judge fail | {c['fn']} | {c['tn']} |",
+    ]
+    if rep.disagreements:
+        shown = ", ".join(rep.disagreements[:max_examples])
+        more = len(rep.disagreements) - max_examples
+        lines += ["", f"Disagreements: {shown}" + (f" (+{more} more)" if more > 0 else "")]
     return "\n".join(lines) + "\n"

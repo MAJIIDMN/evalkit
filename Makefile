@@ -7,7 +7,7 @@ GATE ?= configs/gate.yaml
 BASE ?= runs/toy
 CAND ?= runs/demo/wrong_facts
 
-.PHONY: setup hooks test lint format eval gate demo-gate stages clean
+.PHONY: setup hooks test lint format eval gate demo-gate calibrate stages clean
 
 setup:            ## core + httpx (LLM adapters) + dev tools; enough for tests and the offline demo
 	uv sync --extra llm
@@ -34,6 +34,10 @@ gate:             ## gate CAND against BASE with GATE rules; exit 1 on regressio
 
 demo-gate:        ## 5 degraded + 3 neutral candidates vs the toy baseline -> runs/demo/
 	RUN="$(RUN)" GATE=$(GATE) ./scripts/demo_gate.sh
+
+calibrate:        ## heuristic judge vs human labels on recorded answers: kappa, alpha, TPR/TNR
+	$(RUN) evalkit run -c configs/calibrate.yaml > /dev/null
+	$(RUN) evalkit calibrate runs/calibrate --labels evals/calibration/human_labels.jsonl
 
 stages:
 	$(RUN) evalkit stages
