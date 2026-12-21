@@ -1,7 +1,8 @@
 """Run and gate configuration.
 
 A run config may `extends:` another file; mappings are deep-merged and lists replaced, so a candidate
-config lists only what it changes.
+config lists only what it changes. A stage whose `impl` changes is replaced whole, since the old
+implementation's params mean nothing to the new one.
 """
 
 from __future__ import annotations
@@ -84,8 +85,13 @@ class GateConfig(BaseModel):
 def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     out = dict(base)
     for key, value in override.items():
-        if isinstance(value, dict) and isinstance(out.get(key), dict):
-            out[key] = deep_merge(out[key], value)
+        old = out.get(key)
+        if (
+            isinstance(value, dict)
+            and isinstance(old, dict)
+            and value.get("impl", old.get("impl")) == old.get("impl")
+        ):
+            out[key] = deep_merge(old, value)
         else:
             out[key] = value
     return out

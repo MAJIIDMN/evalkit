@@ -31,6 +31,14 @@ def test_extends_deep_merges_mappings_and_replaces_lists(tmp_path):
     assert [s.impl for s in cfg.scorers] == ["exact"]
 
 
+def test_extends_replaces_a_stage_whose_impl_changes(tmp_path):
+    write(tmp_path, "base.yaml", BASE)
+    child = write(
+        tmp_path, "child.yaml", "extends: base.yaml\ntarget: {impl: recorded, path: out.jsonl}\n"
+    )
+    assert load_config(child).target.params == {"path": "out.jsonl"}
+
+
 def test_overrides_are_parsed_as_yaml(tmp_path):
     cfg = load_config(write(tmp_path, "b.yaml", BASE), parse_overrides(["target.noise=0.5"]))
     assert cfg.target.params["noise"] == 0.5
