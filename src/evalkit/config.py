@@ -43,6 +43,10 @@ class RunConfig(BaseModel):
     target: StageSpec
     scorers: list[StageSpec] = Field(min_length=1)
     judge: StageSpec | None = None
+    judges: list[StageSpec] = Field(
+        default_factory=list,
+        description="More judges, e.g. correctness and faithfulness; each needs its own name.",
+    )
     trials: int = Field(
         1, ge=1, description="Runs per example; k > 1 adds pass^k for every 0/1 metric."
     )
@@ -59,6 +63,10 @@ class RunConfig(BaseModel):
             except ImportError as e:
                 raise ValueError(f"Cannot import plugin {module!r}: {e}") from e
         return modules
+
+    def all_judges(self) -> list[StageSpec]:
+        """`judge` (if set) followed by `judges`."""
+        return [*([self.judge] if self.judge else []), *self.judges]
 
     def config_hash(self) -> str:
         payload = self.model_dump(mode="json", exclude={"name", "description", "output_dir"})

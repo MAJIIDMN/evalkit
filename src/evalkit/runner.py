@@ -29,16 +29,17 @@ def run_eval(cfg: RunConfig) -> RunResult:
     dataset: Dataset = DATASETS.create(cfg.dataset)
     target: Target = TARGETS.create(cfg.target)
     scorers: list[Scorer] = [SCORERS.create(s) for s in cfg.scorers]
-    judge: Judge | None = JUDGES.create(cfg.judge) if cfg.judge else None
+    judge_specs = cfg.all_judges()
+    judges: list[Judge] = [JUDGES.create(j) for j in judge_specs]
     cache: Cache = CACHES.create(cfg.cache)
 
-    graders: list[Scorer | Judge] = [*scorers, *([judge] if judge else [])]
+    graders: list[Scorer | Judge] = [*scorers, *judges]
     names = [g.name for g in graders]
     if len(set(names)) != len(names):
         raise ValueError(f"Metric names must be unique, got {names}; set `name:` on duplicates")
 
     target_spec = cfg.target.model_dump(mode="json")
-    judge_spec = cfg.judge.model_dump(mode="json") if cfg.judge else None
+    judge_dumps = [j.model_dump(mode="json") for j in judge_specs]
     results: list[ExampleResult] = []
     for ex in dataset.load():
         trials: list[TrialResult] = []
@@ -48,8 +49,8 @@ def run_eval(cfg: RunConfig) -> RunResult:
             trial_ex = ex.model_copy(update={"metadata": {**ex.metadata, "trial": t}})
             output = _target_output(target, target_spec, cache, trial_ex, t)
             scores = [s.score(trial_ex, output) for s in scorers]
-            if judge is not None:
-                scores.append(_judge_score(judge, judge_spec, cache, trial_ex, output))
+            for judge, spec in zip(judges, judge_dumps, strict=True):
+                scores.append(_judge_score(judge, spec, cache, trial_ex, output))
             trials.append(TrialResult(output=output, scores={s.metric: s.value for s in scores}))
             for s in scores:
                 if s.detail:

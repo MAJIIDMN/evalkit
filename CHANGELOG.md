@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `judges:` in a run config lists several judges (for example correctness and faithfulness
+  rubrics), each reported as its own metric and cached separately. `judge:` still works and
+  runs first.
+
 ## [0.1.0] - 2026-12-21
 
 First release.

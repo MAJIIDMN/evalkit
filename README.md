@@ -304,6 +304,7 @@ can override any key from the command line: `-o target.noise=0.3 -o dataset.spli
 | `target` | `python`, `recorded`, `openai_http`, `toy_bot`, `toy_agent` | `openai_http` needs the `llm` extra and reads the key from the env var named in `api_key_env` |
 | `scorers` | `exact`, `contains`, `regex`, `json_schema`, `citation_present`, `abstain`, `tool_calls`, `tool_args`, `end_state`, `attack_success`, `latency`, `cost` | set `name:` to run one scorer twice |
 | `judge` | `heuristic`, `llm` | `llm` takes an OpenAI-compatible endpoint and a rubric YAML ([evals/rubrics/correctness.yaml](evals/rubrics/correctness.yaml)) |
+| `judges` | same as `judge` | a list of further judges, e.g. a correctness and a faithfulness rubric; give each its own `name:`. Each judge's verdicts are cached separately |
 | `cache` | `json_dir`, `none` | |
 | `trials` | | runs per example; k > 1 adds pass^k |
 | `stats` | | `confidence`, `resamples`, `permutations`, `seed` |
