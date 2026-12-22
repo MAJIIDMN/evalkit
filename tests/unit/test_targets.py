@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from evalkit.core.registry import TARGETS
 from evalkit.core.schemas import Example
 
@@ -87,3 +89,47 @@ def test_toy_bot_noise_depends_on_seed_only():
     assert wrong(1) == wrong(1)
     assert wrong(1) != wrong(2)
     assert 10 < len(wrong(1)) < 30
+
+
+CALLS: list[str] = []
+
+
+def counted(question: str) -> str:
+    CALLS.append(question)
+    return "answer"
+
+
+def test_fingerprint_files_invalidate_cached_target_outputs(tmp_path, monkeypatch):
+    from evalkit.config import RunConfig
+    from evalkit.runner import run_eval
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "prompt.txt").write_text("v1")
+    (tmp_path / "d.jsonl").write_text('{"id": "e1", "input": "q1", "expected": "answer"}\n')
+    cfg = RunConfig.model_validate(
+        {
+            "name": "fp",
+            "dataset": {"impl": "jsonl", "path": "d.jsonl"},
+            "target": {
+                "impl": "python",
+                "path": f"{__name__}:counted",
+                "fingerprint": ["app/**/*.txt"],
+            },
+            "scorers": [{"impl": "exact"}],
+            "cache": {"impl": "json_dir", "path": "cache"},
+        }
+    )
+    CALLS.clear()
+    run_eval(cfg)
+    run_eval(cfg)
+    assert CALLS == ["q1"]
+    (tmp_path / "app" / "prompt.txt").write_text("v2")
+    run_eval(cfg)
+    assert CALLS == ["q1", "q1"]
+
+
+def test_fingerprint_that_matches_no_file_is_an_error(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match="match no files"):
+        TARGETS.create({"impl": "python", "path": f"{__name__}:counted", "fingerprint": ["nope/*"]})

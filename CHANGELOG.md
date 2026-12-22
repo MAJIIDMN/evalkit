@@ -11,6 +11,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `judges:` in a run config lists several judges (for example correctness and faithfulness
   rubrics), each reported as its own metric and cached separately. `judge:` still works and
   runs first.
+- `fingerprint:` on the `python` target: globs of files (code, prompts, configs) whose
+  contents join the target cache key, so a code change cannot replay stale cached outputs.
+  Configs without it keep their cache keys.
 
 ## [0.1.0] - 2026-12-21
 

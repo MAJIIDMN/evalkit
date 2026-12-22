@@ -113,7 +113,14 @@ def _aggregate_trials(
 def _target_output(
     target: Target, spec: dict, cache: Cache, ex: Example, trial: int
 ) -> TargetOutput:
-    key = cache_key("target", spec, ex.input, *([trial] if trial else []))
+    fingerprint = getattr(target, "fingerprint", "")  # optional: hash of the code it runs
+    key = cache_key(
+        "target",
+        spec,
+        ex.input,
+        *([trial] if trial else []),
+        *([fingerprint] if fingerprint else []),
+    )
     hit = cache.get(key)
     if hit is not None:
         return TargetOutput.model_validate({**hit, "cached": True})

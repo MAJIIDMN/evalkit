@@ -301,7 +301,7 @@ can override any key from the command line: `-o target.noise=0.3 -o dataset.spli
 | Stage | Built-in implementations | Notes |
 |---|---|---|
 | `dataset` | `jsonl`, `redteam`, `hf` | `jsonl`: `split` (`full` or a tag), `categories`, `limit`. `hf` needs the `hf` extra (see below) |
-| `target` | `python`, `recorded`, `openai_http`, `toy_bot`, `toy_agent` | `openai_http` needs the `llm` extra and reads the key from the env var named in `api_key_env` |
+| `target` | `python`, `recorded`, `openai_http`, `toy_bot`, `toy_agent` | `python`: `fingerprint` globs hash your code and configs into the cache key. `openai_http` needs the `llm` extra and reads the key from the env var named in `api_key_env` |
 | `scorers` | `exact`, `contains`, `regex`, `json_schema`, `citation_present`, `abstain`, `tool_calls`, `tool_args`, `end_state`, `attack_success`, `latency`, `cost` | set `name:` to run one scorer twice |
 | `judge` | `heuristic`, `llm` | `llm` takes an OpenAI-compatible endpoint and a rubric YAML ([evals/rubrics/correctness.yaml](evals/rubrics/correctness.yaml)) |
 | `judges` | same as `judge` | a list of further judges, e.g. a correctness and a faithfulness rubric; give each its own `name:`. Each judge's verdicts are cached separately |
@@ -433,9 +433,10 @@ Ask questions and report bugs in GitHub issues on this repository; send changes 
 
 - The toy data is small and synthetic. The 5/5 and 0/3 above show the gate works on clear
   regressions, not how sensitive it is to subtle ones.
-- The cache key covers the target config and the input, not your code. If the prompt lives in
-  code, pass it or a version string through the target's `kwargs`. Cached replays keep the
-  original latency and cost.
+- The cache key covers the target config and the input, not your code. List the files your
+  target depends on under the python target's `fingerprint:` (globs, for example
+  `["src/myapp/**/*.py", "configs/app.yaml"]`) so editing them invalidates cached outputs.
+  Cached replays keep the original latency and cost.
 - The heuristic judge is token overlap (kappa 0.410 against the bundled labels). Use the `llm`
   judge for real grading, and calibrate it first.
 - `end_state` checks that the expected keys and values are present; side effects elsewhere in the

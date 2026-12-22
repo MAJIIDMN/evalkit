@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import glob
+import hashlib
 import importlib
 import json
 import time
@@ -9,7 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from evalkit.core.registry import TARGETS
 from evalkit.core.schemas import Example, TargetOutput
@@ -36,6 +38,24 @@ class PythonParams(BaseModel):
 
     path: str
     kwargs: dict[str, Any] = {}
+    fingerprint: list[str] = Field(
+        default_factory=list,
+        description="Globs of files (code, prompts, configs) whose contents join the cache key.",
+    )
+
+
+def files_fingerprint(patterns: list[str]) -> str:
+    """Short hash of the names and contents of every file the globs match ("" for no globs)."""
+    if not patterns:
+        return ""
+    paths = sorted({p for pat in patterns for p in glob.glob(pat, recursive=True)})
+    files = [Path(p) for p in paths if Path(p).is_file()]
+    if not files:
+        raise ValueError(f"fingerprint globs match no files: {patterns}")
+    h = hashlib.sha256()
+    for f in files:
+        h.update(f.as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
+    return h.hexdigest()[:12]
 
 
 def import_callable(path: str) -> Callable[..., Any]:
@@ -50,11 +70,15 @@ def import_callable(path: str) -> Callable[..., Any]:
 
 @TARGETS.register("python", PythonParams)
 class PythonTarget:
-    """Calls `module:function(input, **kwargs)`; it returns str, dict or TargetOutput."""
+    """Calls `module:function(input, **kwargs)`; it returns str, dict or TargetOutput.
+
+    The cache key covers the config and the input. List the files the function's behaviour
+    depends on under `fingerprint`, so editing them invalidates cached outputs."""
 
     def __init__(self, params: PythonParams):
         self.fn = import_callable(params.path)
         self.kwargs = params.kwargs
+        self.fingerprint = files_fingerprint(params.fingerprint)
 
     def run(self, example: Example) -> TargetOutput:
         start = time.perf_counter()
