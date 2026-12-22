@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-22
+
 ### Added
 
 - `judges:` in a run config lists several judges (for example correctness and faithfulness
@@ -51,5 +53,6 @@ First release.
 - Offline demos with toy data: `make eval`, `make demo-gate` (5/5 degraded candidates caught,
   0/3 false alarms), `make eval-agent`, `make calibrate` and `make redteam`.
 
-[Unreleased]: https://github.com/MAJIIDMN/evalkit/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/MAJIIDMN/evalkit/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/MAJIIDMN/evalkit/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/MAJIIDMN/evalkit/releases/tag/v0.1.0

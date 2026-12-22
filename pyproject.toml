@@ -1,6 +1,6 @@
 [project]
 name = "evalkit"
-version = "0.1.0"
+version = "0.1.1"
 description = "Reusable LLM eval harness: run a target over a versioned dataset, score it, compare against a baseline with confidence intervals, and gate CI on real regressions."
 readme = "README.md"
 license = "MIT"
