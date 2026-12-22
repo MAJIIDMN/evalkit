@@ -46,6 +46,3 @@ never share entries. The cache key covers the config and the input, not your cod
 a cache between CI runs unless the target config changes whenever the code does (for example a
 prompt version passed through the target's `kwargs`). The base run uses the head's evalkit and
 dependencies, so both sides are scored by the same metric code.
-
-The repository is private: a workflow in another repository can use the action only if that
-repository may access this one (Settings → Actions → Access).

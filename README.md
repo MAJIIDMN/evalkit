@@ -445,9 +445,8 @@ Ask questions and report bugs in GitHub issues on this repository; send changes 
   have no inline flags, so those checks become case-sensitive there.
 - In the action, both sides run with the head's evalkit and dependencies, so the metric code is
   the same; a PR that changes a dependency of your app is evaluated with that change on both
-  sides. The action has not yet run in a consumer repository.
-- The repository is private: another repository can use the action only if it has been given
-  access to this one.
+  sides. One consumer repository runs it so far:
+  [eval-harness-ci-gate](https://github.com/MAJIIDMN/eval-harness-ci-gate).
 
 ## Roadmap
 
